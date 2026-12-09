@@ -1,0 +1,56 @@
+# Roadmap & Master Plan — `save2safe`
+
+Dokumen ini adalah checklist utama urutan pengerjaan proyek `save2safe`. Setiap kali satu tahap selesai dan lolos verifikasi, statusnya wajib diperbarui di sini dan dicatat ke `docs/PROGRESS_LOG.md`.
+
+---
+
+## Ringkasan Fase Pengembangan
+
+### Fase 0 — Fondasi Dokumentasi, Anti-Halusinasi, Skills & GitHub `[SELESAI]`
+- [x] Sesi interview desain `/grill-me` untuk mengunci seluruh kebutuhan produk & arsitektur.
+- [x] Pemasangan 18 coding skills terpilih dari `expo/skills`, `callstackincubator/agent-skills`, dan `obra/superpowers` ke `.agents/skills/`.
+- [x] Penulisan aturan kerja wajib anti-halusinasi di `AGENTS.md`.
+- [x] Penulisan `docs/PRD.md`, `docs/ARCHITECTURE.md`, `docs/UI_DESIGN.md`, `docs/ROADMAP.md`, dan `docs/PROGRESS_LOG.md`.
+- [x] Penyiapan folder aset `docs/assets/references/` (untuk referensi UI) dan `docs/assets/screenshots/`.
+- [x] Inisialisasi Git lokal & sinkronisasi awal ke `https://github.com/tsalis-dev/save2safe`.
+
+### Fase 1 — Referensi Desain UI & Ekstraksi Design System `[MENUNGGU REFERENSI USER]`
+- [ ] Menerima gambar/screenshot referensi desain UI dari user di folder `docs/assets/references/`.
+- [ ] Membedah referensi gambar menjadi Design Tokens lengkap di `docs/UI_DESIGN.md` (palet warna Light/Dark, tipografi, radius kartu, navigasi bawah, tata letak tombol `+` & keypad kalkulator).
+- [ ] Konfirmasi rancangan sistem desain bersama user sebelum implementasi UI.
+
+### Fase 2 — Scaffolding Expo, Database SQLite & Core Financial Engine (TDD) `[PENDING]`
+- [ ] Inisialisasi proyek Expo (TypeScript + Expo Router) sesuai struktur `src/`.
+- [ ] Implementasi koneksi `expo-sqlite`, sistem migrasi skema v1, dan data kategori awal Bahasa Indonesia.
+- [ ] Implementasi `ledger-service` (operasi atomik Pemasukan, Pengeluaran, Transfer Antar-Dompet, Penyesuaian Saldo) + Unit Tests (Jest).
+- [ ] Implementasi `utils` formatter Rupiah (`Rp 1.500.000`), kalkulator ekspresi nominal, dan kalkulasi rentang tanggal siklus bulanan fleksibel + Unit Tests.
+
+### Fase 3 — Komponen Design System, Multi-Dompet & Input Transaksi (+ Foto Struk) `[PENDING]`
+- [ ] Implementasi `src/theme.ts` dan komponen UI dasar sesuai `docs/UI_DESIGN.md`.
+- [ ] Layar & manajemen **Multi-Dompet** (tambah, ubah, penyesuaian saldo, arsip) & **Kategori**.
+- [ ] Layar **Input Transaksi Cepat** dengan Keypad Kalkulator bawaan & mode Transfer Antar-Dompet.
+- [ ] Integrasi **Lampiran Foto Struk** (kamera/galeri + kompresi gambar otomatis + preview zoom).
+- [ ] Layar **Riwayat Transaksi** lengkap dengan pencarian & filter.
+
+### Fase 4 — Beranda (Dashboard) & Laporan Visual Bulanan `[PENDING]`
+- [ ] Layar **Beranda** (Total Saldo, ringkasan dompet, arus kas siklus berjalan, transaksi terakhir, banner pengingat tagihan & backup).
+- [ ] Layar **Laporan & Statistik Visual** (grafik pengeluaran per kategori, perbandingan pemasukan vs pengeluaran, filter siklus bulan).
+- [ ] Pengaturan tanggal awal siklus bulanan (tanggal gajian fleksibel).
+
+### Fase 5 — Modul Pos Budget Bulanan & Tagihan Rutin (+ Notifikasi Lokal) `[PENDING]`
+- [ ] Layar & logika **Pos Budget Bulanan** per kategori lengkap dengan indikator warna pemakaian (`Aman`, `Waspada`, `Overbudget`).
+- [ ] Layar & engine **Tagihan & Transaksi Rutin** (mode default Notifikasi Pengingat Lokal + Konfirmasi 1-klik ubah nominal di Beranda, serta opsi Catat Otomatis).
+
+### Fase 6 — Modul Target Tabungan & Catatan Hutang/Piutang/Cicilan `[PENDING]`
+- [ ] Layar & logika **Target Tabungan & Dana Darurat** (setoran/penarikan terhubung dompet & progress bar).
+- [ ] Layar & logika **Catatan Hutang, Piutang & Cicilan** (pembayaran bertahap terhubung dompet, status lunas, & pengingat jatuh tempo).
+
+### Fase 7 — Backup & Restore `.zip` Penuh (Database + Foto Struk) `[PENDING]`
+- [ ] Implementasi `backup-service` untuk membuat file `.zip` (`save2safe.db` + folder `receipts/` + `manifest.json`) dan membagikan via Share Sheet Android.
+- [ ] Implementasi fitur **Restore `.zip`** dengan validasi integritas data aman.
+- [ ] Banner **Pengingat Backup Berkala** di Beranda & halaman Pengaturan.
+
+### Fase 8 — Pengujian Akhir, Optimasi Performa & Build `.apk` Rilis `[PENDING]`
+- [ ] Audit performa list & render mengikuti skill `react-native-best-practices`.
+- [ ] Uji coba skenario pemakaian nyata dari awal hingga backup/restore.
+- [ ] Konfigurasi nama aplikasi `save2safe`, ikon aplikasi, splash screen, dan build file **`.apk` rilis** siap diinstal di HP saudara.

@@ -1,0 +1,27 @@
+# Node & Expo
+node_modules/
+.expo/
+dist/
+web-build/
+expo-env.d.ts
+
+# Native build outputs
+/android/app/build/
+/android/.gradle/
+/android/local.properties
+*.apk
+*.aab
+*.jks
+*.keystore
+
+# Logs & OS files
+npm-debug.*
+yarn-debug.*
+yarn-error.*
+.DS_Store
+Thumbs.db
+*.log
+
+# Environment & local secrets
+.env
+.env*.local
