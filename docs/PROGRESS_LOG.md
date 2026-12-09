@@ -57,3 +57,30 @@
 
 ### Langkah Berikutnya (Next Action)
 - Setup koneksi **FigCraft MCP** di PC user, lalu mulai menggambar rancangan seluruh layar `save2safe` di dalam file `.figcraft` (`docs/design/save2safe.figcraft`).
+
+---
+
+## [2026-12-10] Sesi 1 (Lanjutan 2) — Integrasi FigCraft MCP & Desain 5 Layar Utama `save2safe` (Fase 1)
+
+### Ringkasan Pekerjaan
+1. **Integrasi FigCraft MCP Server (`v0.20.0`)**:
+   - Menambahkan konfigurasi `figcraft` (`D:\ArtCraft\FigCraft\figcraft-cli.exe mcp` dengan pembatasan aman `--automation-read-root` & `--automation-write-root` ke `d:\Solo App\Finance Manager`) di `~/.gemini/config/mcp_config.json`.
+   - Server MCP `figcraft` terhubung otomatis dan seluruh 25 tool aktif.
+2. **Pembuatan Desain UI V1 di FigCraft (`docs/design/save2safe.figcraft`)**:
+   - Merancang 5 layar utama berukuran `390x844` mengacu pada `Acuan Design.jpg` dalam 100% Bahasa Indonesia & Rupiah (`Rp`):
+     1. `01 - Beranda (Home)` — Total Saldo + toggle mata, 4 kapsul Quick Actions, 2x2 Stacked Pocket Wallet Cards (Violet, Sky Blue, Emerald, Tangerine), Transaksi Terbaru, & Floating Pill Bottom Nav dengan tombol `+` putih.
+     2. `02 - Detail Dompet` — Aset kartu dompet mini, ringkasan pengeluaran bulanan, grafik garis ungu + tooltip hitam kontras, search bar, riwayat transaksi, & 3 kapsul aksi hitam di bawah.
+     3. `03 - Analisis & Budget` — Total pengeluaran siklus, Segmented Multi-Color Bar, grid 2x2 Outlined Budget Cards dengan progress bar & status Waspada, banner krem Pengingat Backup `.zip`, & riwayat transaksi.
+     4. `04 - Catat Transaksi (+ Kalkulator)` — Switcher Pengeluaran/Pemasukan/Transfer, display ekspresi kalkulator, 4 chip cepat (Dompet, Kategori, Tanggal, badge hijau `Foto Struk (1)`), catatan, keypad kalkulator 4x4, & tombol `Simpan Pengeluaran`.
+     5. `05 - Rencana Keuangan` — Segment Tagihan Rutin / Tabungan / Hutang, kartu Tagihan Jatuh Tempo dengan Konfirmasi 1-Klik & Ubah Nominal, kartu tagihan Catat Otomatis, Stacked Pocket Card Target Tabungan Dana Darurat (68%), & kartu Hutang/Cicilan aktif.
+3. **Verifikasi Visual & Export Preview**:
+   - Memeriksa hasil render via `figcraft:screenshot`, memperbaiki 2 teks berdempetan di Layar 3 & Layar 5, lalu menyimpan `.figcraft` serta mengekspor render 2x ke `docs/assets/screenshots/`.
+
+### File Utama yang Dibuat / Diubah
+- `docs/design/save2safe.figcraft`
+- `docs/assets/screenshots/design-v1-screens-1-3.png`
+- `docs/assets/screenshots/design-v1-screens-4-5.png`
+- `docs/UI_DESIGN.md`, `docs/ROADMAP.md`, `docs/PROGRESS_LOG.md`
+
+### Langkah Berikutnya (Next Action)
+- Menunggu review & masukan revisi user terhadap `docs/design/save2safe.figcraft` (bisa langsung dibuka di aplikasi `FigCraft`). Jika sudah disetujui, lanjut ke **Fase 2** (Scaffolding proyek Expo + Database SQLite + Unit Tests).

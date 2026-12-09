@@ -1,6 +1,10 @@
 # Panduan Desain UI/UX (Design System) — `save2safe`
 
-- **Status Saat Ini**: `ACUAN VISUAL TERKUNCI — SIAP TAHAP DESAIN FIGCRAFT MCP`
+- **Status Saat Ini**: `DESAIN V1 SELESAI DI FIGCRAFT — MENUNGGU REVIEW / REVISI USER`
+- **File Desain Utama**: [`docs/design/save2safe.figcraft`](./design/save2safe.figcraft)
+- **Preview Render 2x**:
+  - [`docs/assets/screenshots/design-v1-screens-1-3.png`](./assets/screenshots/design-v1-screens-1-3.png) (`Beranda`, `Detail Dompet`, `Analisis & Budget`)
+  - [`docs/assets/screenshots/design-v1-screens-4-5.png`](./assets/screenshots/design-v1-screens-4-5.png) (`Catat Transaksi + Kalkulator`, `Rencana Keuangan`)
 - **File Referensi Utama**: [`docs/assets/references/Acuan Design.jpg`](./assets/references/Acuan%20Design.jpg)
 - **Tool Desain Kanvas**: **FigCraft** (terintegrasi via **FigCraft MCP Server** -> diekspor ke Design Tokens & aset SVG/PNG untuk React Native + Expo)
 
