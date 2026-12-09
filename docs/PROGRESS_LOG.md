@@ -111,3 +111,20 @@
 
 ### Langkah Berikutnya (Next Action)
 - Menunggu review user pada keseluruhan 16 layar V2 di `docs/design/save2safe.figcraft`. Setelah disetujui, langsung masuk **Fase 2** (Scaffolding Expo + SQLite `save2safe.db` + Engine Keuangan TDD).
+
+---
+
+## [2026-12-10] Sesi 1 (Lanjutan 4) — Penghapusan Seluruh Colored Outline pada Container (V2.1)
+
+### Ringkasan Pekerjaan
+- Menghapus seluruh *colored outline/stroke* (kuning `#FDE68A`, hijau `#B8EBD2`, oranye `#FDE2CC`, biru `#CBE4FF`, pink `#FECDD3`) dari 12 container di seluruh 16 layar pada `docs/design/save2safe.figcraft`.
+- Seluruh container *tinted* kini tampil **borderless** persis gaya kartu `Smart category` di `Acuan Design.jpg`, sedangkan kartu putih hanya memakai border abu-abu netral tipis `#ECEEF2`.
+- Aturan *no colored container outline* dicatat permanen ke `docs/UI_DESIGN.md` agar 100% dipatuhi saat implementasi kode React Native nanti.
+
+### File Utama yang Dibuat / Diubah
+- `docs/design/save2safe.figcraft`
+- `docs/assets/screenshots/design-v2-row1-core.png`, `design-v2-row2-input-analytics.png`, `design-v2-row3-plan-settings.png`
+- `docs/UI_DESIGN.md`, `docs/PROGRESS_LOG.md`
+
+### Langkah Berikutnya (Next Action)
+- Menunggu konfirmasi akhir user atas desain V2.1 di `save2safe.figcraft` sebelum memulai **Fase 2** (Scaffolding proyek Expo + SQLite `save2safe.db` + Unit Tests).
