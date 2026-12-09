@@ -1,11 +1,11 @@
 # Panduan Desain UI/UX (Design System V3 — Original Signature) — `save2safe`
 
-- **Status Saat Ini**: `DESAIN ORISINAL V3.2 FINAL (LOGO RESMI + WORDMARK VEKTOR + 17 LAYAR + SVG KIT) SELESAI`
+- **Status Saat Ini**: `DESAIN ORISINAL V3.3 FINAL (LOGO MONOKROM SILVER + WORDMARK SAVE2SAFE + 17 LAYAR + SVG KIT) SELESAI`
 - **File Master Desain**: [`docs/design/save2safe.figcraft`](./design/save2safe.figcraft)
-- **Aset Brand Resmi (Siap Pakai di Expo & APK Android)**:
+- **Aset Brand Resmi (Monochrome Silver `#FFFFFF` + `#94A3B8` di atas `#111315` & Wordmark `SAVE 2 SAFE`)**:
   - Logo Mark SVG: [`docs/assets/brand/save2safe-icon.svg`](./assets/brand/save2safe-icon.svg)
   - App Icon Android 1024×1024: [`docs/assets/brand/save2safe-icon-1024.png`](./assets/brand/save2safe-icon-1024.png)
-  - Custom Vector Wordmark `save[2]safe` SVG: [`docs/assets/brand/save2safe-wordmark.svg`](./assets/brand/save2safe-wordmark.svg)
+  - Outlined Vector Wordmark `SAVE 2 SAFE` SVG: [`docs/assets/brand/save2safe-wordmark.svg`](./assets/brand/save2safe-wordmark.svg)
   - Preview Splash Screen & Beranda: [`docs/assets/screenshots/design-v3-splash-and-home.png`](./assets/screenshots/design-v3-splash-and-home.png)
 - **Referensi Inspirasi Awal**: [`docs/assets/references/Acuan Design.jpg`](./assets/references/Acuan%20Design.jpg) *(telah diinovasi penuh menjadi identitas visual orisinal `save2safe`)*
 

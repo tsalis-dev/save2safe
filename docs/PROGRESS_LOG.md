@@ -206,3 +206,22 @@
 
 ### Langkah Berikutnya (Next Action)
 - Fase 1 (Desain UI & Identitas Brand) 100% tuntas. Siap melangkah ke **Fase 2**: Scaffolding Proyek Expo + Database SQLite `save2safe.db` + Mesin Perhitungan Saldo & Unit Tests (TDD).
+
+---
+
+## [2026-12-10] Sesi 1 (Lanjutan 9) — Finalisasi Logo Monokrom Silver & Wordmark `SAVE 2 SAFE` (V3.3)
+
+### Ringkasan Pekerjaan
+- Sesuai masukan user (menyukai bentuk pita S tanpa warna ungu, serta wordmark kapital tegas menggantikan stroke tipis):
+  - Mengubah Logo Mark pita S ke **Monochrome Silver (`#FFFFFF` + `#94A3B8` di atas `#111315`)** di seluruh Splash Screen, Header Beranda, dan Board Brand System.
+  - Memasang **Wordmark kapital `SAVE 2 SAFE`** (`Montserrat Bold`, angka `2` slate `#64748B`) dan mengekspornya sebagai *outlined vector SVG* (`save2safe-wordmark.svg`) bersama `save2safe-icon.svg` & `save2safe-icon-1024.png`.
+  - Membersihkan board eksplorasi sementara dari `save2safe.figcraft` sehingga file desain hanya berisi 17 layar final + 1 Brand & SVG Asset Kit.
+
+### File Utama yang Dibuat / Diubah
+- `docs/design/save2safe.figcraft`
+- `docs/assets/brand/save2safe-icon.svg`, `save2safe-icon-1024.png`, `save2safe-wordmark.svg`
+- `docs/assets/screenshots/design-v3-splash-and-home.png`, `design-v3-row1-core.png`, `design-v3-00-brand-assets.png`
+- `docs/UI_DESIGN.md`, `docs/PROGRESS_LOG.md`
+
+### Langkah Berikutnya (Next Action)
+- Fase 1 (Desain UI & Identitas Brand) 100% final. Siap memulai **Fase 2**: Scaffolding Proyek Expo + Database SQLite `save2safe.db` + Core Financial Engine & Unit Tests (TDD).
