@@ -14,11 +14,11 @@ Dokumen ini adalah checklist utama urutan pengerjaan proyek `save2safe`. Setiap 
 - [x] Penyiapan folder aset `docs/assets/references/` (untuk referensi UI) dan `docs/assets/screenshots/`.
 - [x] Inisialisasi Git lokal & sinkronisasi awal ke `https://github.com/tsalis-dev/save2safe`.
 
-### Fase 1 — Referensi Desain UI, FigCraft MCP & Design System `[MENUNGGU REVIEW FINAL USER]`
-- [x] Menerima gambar/screenshot referensi desain UI dari user di folder `docs/assets/references/` (`Acuan Design.jpg`).
-- [x] Membedah referensi gambar menjadi Design Tokens di `docs/UI_DESIGN.md`.
-- [x] Menghubungkan **FigCraft MCP** (`FigCraft v0.20.0`) dan menyusun desain lengkap **V2 (16 seluruh layar aplikasi + papan 16 Custom SVG Vector Assets tanpa dot polos & tanpa warna neon)** di `docs/design/save2safe.figcraft`.
-- [ ] Konfirmasi final desain V2 bersama user sebelum masuk ke implementasi kode.
+### Fase 1 — Referensi Desain UI, FigCraft MCP & Original Design System V3 `[SELESAI — SIAP FASE 2]`
+- [x] Menerima gambar/screenshot referensi desain UI dari user (`docs/assets/references/Acuan Design.jpg`).
+- [x] Menghubungkan **FigCraft MCP (`v0.20.0`)** dan membangun desain lengkap **V3 Original Signature** seluruh **16 halaman aplikasi + 16 Custom SVG Vector Assets** di `docs/design/save2safe.figcraft`.
+- [x] Menerapkan seluruh 5 inovasi orisinal (*Safe Emerald + Warm Alabaster*, *Safe Vault Cards*, *Split Floating Dock*, *Hero Arus Kas*, & *Widget `Safe Meter`*) dengan container solid penuh, tanpa dot polos, tanpa efek neon, dan tanpa colored outline.
+- [x] Verifikasi visual seluruh 16 layar + ekspor lembar preview V3 ke `docs/assets/screenshots/`.
 
 ### Fase 2 — Scaffolding Expo, Database SQLite & Core Financial Engine (TDD) `[PENDING]`
 - [ ] Inisialisasi proyek Expo (TypeScript + Expo Router) sesuai struktur `src/`.
