@@ -263,3 +263,41 @@
 
 ### Langkah Berikutnya (Next Action)
 - Masuk **Fase 3**: Mengekspor 16 custom SVG icons dari `docs/design/save2safe.figcraft` ke `assets/icons/`, membangun `src/theme.ts` & komponen Design System V3.3 (container solid borderless, *Safe Vault Cards*, *Split Floating Dock*), serta mengimplementasikan layar **Multi-Dompet**, **Input Transaksi Cepat (+ Keypad Kalkulator + Foto Struk Terkompresi)**, dan **Riwayat Transaksi**.
+
+
+---
+
+## [2026-12-10] Sesi 2 (Lanjutan) — Design System V3.3, 16 Custom SVG Icons, Multi-Dompet, Input Transaksi + Kalkulator + Foto Struk, & Riwayat (Fase 3 Selesai)
+
+### Ringkasan Pekerjaan
+1. **Dependensi Native & Ekspor 16 Custom SVG Icons dari FigCraft**:
+   - Memasang `react-native-svg`, `expo-image-picker`, `expo-image-manipulator`, dan `expo-haptics` (serta mengonfigurasi izin kamera/galeri Bahasa Indonesia di `app.json`).
+   - Mengekspor seluruh **16 ikon vektor SVG custom** dari papan Brand Kit `docs/design/save2safe.figcraft` ke `assets/icons/*.svg` (`grocery`, `food`, `electricity`, `transport`, `wifi`, `snacks`, `health`, `income`, `wallet`, `bank`, `shield`, `camera`, `receipt`, `debt`, `backup`, `transfer`).
+2. **Implementasi Design System V3.3 (`src/theme.ts` & `src/components/`)**:
+   - `src/theme.ts`: Satu sumber kebenaran token warna Warm Alabaster `#F6F7F9`, Charcoal `#111315`, Indigo `#7C5CFA`, Ocean `#248AF0`, Emerald `#12A569`, Terracotta `#EE731E`, Coral Rose `#D64557` (100% solid borderless, tanpa efek neon & tanpa colored outline).
+   - `app-icon.tsx` & `brand-logo.tsx`: Render natif seluruh 16 ikon FigCraft + ikon navigasi + logo pita `S` Monokrom Silver & wordmark vektor `SAVE 2 SAFE` (nol dot polos, nol emoji).
+   - `safe-vault-card.tsx`, `split-floating-dock.tsx`, `transaction-row.tsx`, & `ui-primitives.tsx`: Kartu brankas solid bercincin konsentris, Split Floating Dock (kapsul 4 tab kiri + tombol bulat `+` polos kanan), dan komponen kartu/tombol reusable.
+3. **Layer Layanan Tambahan (TDD) & Kompresi Foto Struk (`src/services/`)**:
+   - `wallet-category-service.ts` + `wallet-category-service.test.ts`: Update/arsip dompet, ringkasan saldo aktif vs terpisah + delta siklus per dompet, CRUD/arsip kategori, query riwayat transaksi lengkap (pencarian teks, filter jenis, dompet termasuk transfer masuk, kategori, dan filter ada struk), detail transaksi, serta pengaturan aplikasi.
+   - `receipt-service.ts`: Ambil foto struk via Kamera/Galeri, kompresi otomatis (`maxWidth: 1080px`, JPEG quality `0.7`), simpan permanen ke `Paths.document/receipts/`, serta pembersihan file foto otomatis saat lampiran diganti atau transaksi dihapus.
+4. **Layar & Navigasi Expo Router (`src/app/` & `src/screens/`)**:
+   - Root `_layout.tsx` terhubung ke `<SQLiteProvider databaseName="save2safe.db" onInit={initializeDatabase}>` + layout 4 tab `(tabs)/_layout.tsx` memakai `SplitFloatingDock`.
+   - Layar selesai & interaktif penuh terhadap SQLite: **Beranda** (`home-screen.tsx`), **Semua Dompet** (`wallets-screen.tsx`), **Tambah/Edit Dompet dengan Live Safe Vault Preview** (`wallet-form-screen.tsx`), **Detail Dompet + Penyesuaian Saldo** (`wallet-detail-screen.tsx`), **Kelola Kategori** (`categories-screen.tsx`), **Input Transaksi Cepat + Keypad Kalkulator 4×4 + Transfer Antar-Dompet + Lampiran Foto Struk** (`transaction-form-screen.tsx`), **Riwayat Transaksi** (`transactions-screen.tsx`), dan **Detail Transaksi + Preview Zoom Foto Struk** (`transaction-detail-screen.tsx`).
+   - Membersihkan file template bawaan Expo agar `src/theme.ts` menjadi satu-satunya sistem desain.
+
+### Hasil Verifikasi
+- `npm run typecheck` (`tsc --noEmit`): **PASS (0 error)**.
+- `npx @expo/agent-cli typecheck`: **PASS (0 error)**.
+- `npm test` (`jest`): **PASS — 6/6 test suites, 33/33 tests lulus** (`currency`, `calculator`, `cycle-date`, `migrations`, `ledger-service`, `wallet-category-service`).
+
+### File Utama yang Dibuat / Diubah
+- `app.json`, `package.json`, `package-lock.json`, `assets/icons/*.svg` (16 ikon SVG)
+- `src/theme.ts`, `src/utils/id.ts`, `src/utils/date-format.ts`
+- `src/components/app-icon.tsx`, `brand-logo.tsx`, `safe-vault-card.tsx`, `split-floating-dock.tsx`, `transaction-row.tsx`, `ui-primitives.tsx`
+- `src/services/wallet-category-service.ts`, `src/services/wallet-category-service.test.ts`, `src/services/receipt-service.ts`
+- `src/app/_layout.tsx`, `src/app/(tabs)/*`, `src/app/wallet/*`, `src/app/transaction/*`, `src/app/transactions.tsx`, `src/app/categories.tsx`
+- `src/screens/home-screen.tsx`, `wallets-screen.tsx`, `wallet-form-screen.tsx`, `wallet-detail-screen.tsx`, `categories-screen.tsx`, `transaction-form-screen.tsx`, `transactions-screen.tsx`, `transaction-detail-screen.tsx`, `placeholder-tab-screen.tsx`
+- `docs/ROADMAP.md`, `README.md`, `docs/PROGRESS_LOG.md`
+
+### Langkah Berikutnya (Next Action)
+- Masuk **Fase 4**: Membangun layar **Analisis & Laporan Visual Bulanan** (Widget `Safe Meter` skor kesehatan keuangan, kartu trio arus kas solid, grafik batang 6 bulan terakhir, rincian proporsi pengeluaran per kategori, navigasi antar-siklus bulan) serta halaman **Pengaturan Tanggal Gajian Fleksibel** (`cycle_start_day` 1–31) + memperkaya **Beranda** dan **Grafik Tren di Detail Dompet**.

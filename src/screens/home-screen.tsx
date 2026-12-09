@@ -1,0 +1,432 @@
+import React, { useCallback, useState } from 'react';
+import {
+  Pressable,
+  RefreshControl,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
+import { useFocusEffect, useRouter } from 'expo-router';
+import { useSQLiteContext } from 'expo-sqlite';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { AppIcon, type AppIconName } from '@/components/app-icon';
+import { BrandHeaderLockup } from '@/components/brand-logo';
+import { SafeVaultCard } from '@/components/safe-vault-card';
+import { TransactionRow } from '@/components/transaction-row';
+import { EmptyState, WhiteCard } from '@/components/ui-primitives';
+import { getCycleCashflowSummary } from '@/services/ledger-service';
+import {
+  getAppSetting,
+  listWalletsWithSummary,
+  queryTransactions,
+  setAppSetting,
+  type TransactionListItem,
+  type WalletWithSummary,
+} from '@/services/wallet-category-service';
+import { colors, DOCK_CLEARANCE, radius, shadows, spacing, typography } from '@/theme';
+import { formatRupiah } from '@/utils/currency';
+import { getCycleRange } from '@/utils/cycle-date';
+import { formatMonthYearShortId } from '@/utils/date-format';
+
+interface QuickActionItem {
+  label: string;
+  icon: AppIconName;
+  onPress: () => void;
+}
+
+export function HomeScreen() {
+  const db = useSQLiteContext();
+  const router = useRouter();
+
+  const [totalActiveBalance, setTotalActiveBalance] = useState(0);
+  const [cycleIncome, setCycleIncome] = useState(0);
+  const [cycleExpense, setCycleExpense] = useState(0);
+  const [wallets, setWallets] = useState<WalletWithSummary[]>([]);
+  const [recentTxs, setRecentTxs] = useState<TransactionListItem[]>([]);
+  const [hideBalance, setHideBalance] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
+
+  const cycleLabel = formatMonthYearShortId(new Date());
+
+  const loadData = useCallback(async () => {
+    const [startDayStr, hideStr] = await Promise.all([
+      getAppSetting(db, 'cycle_start_day'),
+      getAppSetting(db, 'hide_balance'),
+    ]);
+
+    setHideBalance(hideStr === '1');
+    const startDay = Math.min(31, Math.max(1, Number(startDayStr) || 1));
+    const range = getCycleRange(new Date(), startDay);
+
+    const [walletOverview, cashflow, latest] = await Promise.all([
+      listWalletsWithSummary(db, range.start, range.end),
+      getCycleCashflowSummary(db, range.start, range.end),
+      queryTransactions(db, { limit: 5 }),
+    ]);
+
+    setTotalActiveBalance(walletOverview.totalActiveBalance);
+    setWallets(walletOverview.wallets);
+    setCycleIncome(cashflow.totalIncome);
+    setCycleExpense(cashflow.totalExpense);
+    setRecentTxs(latest);
+  }, [db]);
+
+  useFocusEffect(
+    useCallback(() => {
+      loadData().catch(() => {});
+    }, [loadData])
+  );
+
+  const onRefresh = async () => {
+    setRefreshing(true);
+    try {
+      await loadData();
+    } finally {
+      setRefreshing(false);
+    }
+  };
+
+  const toggleHideBalance = async () => {
+    const next = !hideBalance;
+    setHideBalance(next);
+    await setAppSetting(db, 'hide_balance', next ? '1' : '0');
+  };
+
+  const quickActions: QuickActionItem[] = [
+    {
+      label: 'Transfer',
+      icon: 'transfer',
+      onPress: () => router.push({ pathname: '/transaction/new', params: { mode: 'transfer' } }),
+    },
+    {
+      label: 'Riwayat',
+      icon: 'receipt',
+      onPress: () => router.push('/transactions'),
+    },
+    {
+      label: 'Kategori',
+      icon: 'grocery',
+      onPress: () => router.push('/categories'),
+    },
+    {
+      label: 'Dompet',
+      icon: 'wallet',
+      onPress: () => router.push('/wallet/form'),
+    },
+  ];
+
+  const featuredWallets = wallets.slice(0, 4);
+
+  return (
+    <SafeAreaView style={styles.safeArea} edges={['top']}>
+      <ScrollView
+        contentContainerStyle={styles.scrollContent}
+        showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.charcoalPrimary} />
+        }
+      >
+        {/* Brand Header (V3.3 Monochrome S Logo + SAVE 2 SAFE Wordmark) */}
+        <View style={styles.topHeader}>
+          <BrandHeaderLockup />
+          <View style={styles.headerActions}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Riwayat transaksi"
+              onPress={() => router.push('/transactions')}
+              style={({ pressed }) => [styles.iconCircle, pressed && styles.pressed]}
+            >
+              <AppIcon name="receipt" size={19} color={colors.charcoalPrimary} />
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Kelola kategori"
+              onPress={() => router.push('/categories')}
+              style={({ pressed }) => [styles.iconCircle, pressed && styles.pressed]}
+            >
+              <AppIcon name="settings" size={19} color={colors.charcoalPrimary} />
+            </Pressable>
+          </View>
+        </View>
+
+        {/* Hero Balance & Cashflow Card (Screen 01) */}
+        <WhiteCard style={styles.heroCard}>
+          <View style={styles.heroTopRow}>
+            <Text style={styles.heroLabel}>
+              Total Saldo Aktif • Siklus {cycleLabel}
+            </Text>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={hideBalance ? 'Tampilkan saldo' : 'Sembunyikan saldo'}
+              onPress={toggleHideBalance}
+              style={({ pressed }) => [styles.eyeBtn, pressed && styles.pressed]}
+            >
+              <AppIcon
+                name={hideBalance ? 'eye_off' : 'eye'}
+                size={18}
+                color={colors.charcoalPrimary}
+              />
+            </Pressable>
+          </View>
+
+          <View style={styles.heroAmountRow}>
+            <Text style={styles.heroRp}>Rp</Text>
+            <Text style={styles.heroValue} numberOfLines={1} adjustsFontSizeToFit>
+              {hideBalance
+                ? '••••••••'
+                : formatRupiah(totalActiveBalance).replace('Rp ', '')}
+            </Text>
+          </View>
+
+          {/* 2 Solid Cashflow Pills (Forest Emerald & Warm Terracotta) */}
+          <View style={styles.cashflowRow}>
+            <View style={[styles.cashflowPill, { backgroundColor: colors.forestEmerald }]}>
+              <Text style={styles.cashflowText} numberOfLines={1}>
+                ↗ Masuk {hideBalance ? '•••' : formatRupiah(cycleIncome, { compact: true })}
+              </Text>
+            </View>
+            <View style={[styles.cashflowPill, { backgroundColor: colors.warmTerracotta }]}>
+              <Text style={styles.cashflowText} numberOfLines={1}>
+                ↘ Keluar {hideBalance ? '•••' : formatRupiah(cycleExpense, { compact: true })}
+              </Text>
+            </View>
+          </View>
+        </WhiteCard>
+
+        {/* 4 Quick Action Capsules */}
+        <View style={styles.quickActionsRow}>
+          {quickActions.map((qa) => (
+            <Pressable
+              key={qa.label}
+              accessibilityRole="button"
+              accessibilityLabel={qa.label}
+              onPress={qa.onPress}
+              style={({ pressed }) => [
+                styles.quickActionCard,
+                pressed && { opacity: 0.85, transform: [{ scale: 0.97 }] },
+              ]}
+            >
+              <AppIcon name={qa.icon} size={19} color={colors.charcoalPrimary} />
+              <Text style={styles.quickActionLabel} numberOfLines={1}>
+                {qa.label}
+              </Text>
+            </Pressable>
+          ))}
+        </View>
+
+        {/* Brankas & Dompet Saya (2x2 Safe Vault Cards) */}
+        <View style={styles.sectionHeader}>
+          <Text style={typography.sectionTitle}>Brankas & Dompet Saya</Text>
+          <Pressable onPress={() => router.replace('/(tabs)/wallets')}>
+            <Text style={styles.seeAllText}>Semua ›</Text>
+          </Pressable>
+        </View>
+
+        {featuredWallets.length === 0 ? (
+          <EmptyState
+            icon="wallet"
+            iconColor={colors.indigoAccent}
+            title="Mulai dengan Dompet Pertama"
+            description="Buat dompet Tunai, Rekening Bank, atau E-Wallet Anda untuk mulai memantau saldo keluarga."
+            actionLabel="+ Tambah Dompet"
+            onAction={() => router.push('/wallet/form')}
+          />
+        ) : (
+          <View style={styles.vaultGrid}>
+            {featuredWallets.map((w) => (
+              <View key={w.id} style={styles.vaultGridCell}>
+                <SafeVaultCard
+                  name={w.name}
+                  balance={w.balance}
+                  color={w.color}
+                  icon={w.icon}
+                  hideBalance={hideBalance}
+                  badgeText={
+                    w.cycleDelta !== 0
+                      ? formatRupiah(w.cycleDelta, { signed: true, compact: true }).replace('Rp ', '')
+                      : w.include_in_total === 0
+                        ? 'Terpisah'
+                        : undefined
+                  }
+                  onPress={() =>
+                    router.push({ pathname: '/wallet/[id]', params: { id: w.id } })
+                  }
+                />
+              </View>
+            ))}
+          </View>
+        )}
+
+        {/* Transaksi Terbaru */}
+        <View style={styles.sectionHeader}>
+          <Text style={typography.sectionTitle}>Transaksi Terbaru</Text>
+          <Pressable onPress={() => router.push('/transactions')}>
+            <Text style={styles.seeAllText}>Lihat semua ›</Text>
+          </Pressable>
+        </View>
+
+        {recentTxs.length === 0 ? (
+          <EmptyState
+            icon="receipt"
+            iconColor={colors.forestEmerald}
+            title="Belum ada transaksi"
+            description="Tekan tombol + di kanan bawah untuk mencatat pengeluaran atau pemasukan dengan kalkulator bawaan."
+          />
+        ) : (
+          <WhiteCard padded={false} style={{ overflow: 'hidden' }}>
+            {recentTxs.map((tx, idx) => (
+              <View key={tx.id}>
+                <TransactionRow
+                  item={tx}
+                  showTime={false}
+                  onPress={() =>
+                    router.push({ pathname: '/transaction/[id]', params: { id: tx.id } })
+                  }
+                />
+                {idx < recentTxs.length - 1 ? <View style={styles.divider} /> : null}
+              </View>
+            ))}
+          </WhiteCard>
+        )}
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  safeArea: {
+    flex: 1,
+    backgroundColor: colors.warmAlabaster,
+  },
+  scrollContent: {
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.sm,
+    paddingBottom: DOCK_CLEARANCE,
+    gap: spacing.lg,
+  },
+  topHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: spacing.xs,
+  },
+  headerActions: {
+    flexDirection: 'row',
+    gap: spacing.sm,
+  },
+  iconCircle: {
+    width: 40,
+    height: 40,
+    borderRadius: radius.full,
+    backgroundColor: colors.surfaceWhite,
+    alignItems: 'center',
+    justifyContent: 'center',
+    boxShadow: shadows.card,
+  },
+  pressed: {
+    opacity: 0.75,
+    transform: [{ scale: 0.95 }],
+  },
+  heroCard: {
+    gap: spacing.md,
+    padding: spacing.xl - 2,
+  },
+  heroTopRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.sm,
+  },
+  heroLabel: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: colors.textMuted,
+    flex: 1,
+  },
+  eyeBtn: {
+    width: 34,
+    height: 34,
+    borderRadius: radius.full,
+    backgroundColor: colors.warmAlabaster,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  heroAmountRow: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    gap: spacing.xs + 2,
+  },
+  heroRp: {
+    fontSize: 20,
+    fontWeight: '700',
+    color: colors.textMuted,
+  },
+  heroValue: {
+    ...typography.heroAmount,
+    fontSize: 34,
+    flexShrink: 1,
+  },
+  cashflowRow: {
+    flexDirection: 'row',
+    gap: spacing.sm + 2,
+  },
+  cashflowPill: {
+    flex: 1,
+    borderRadius: radius.full,
+    paddingVertical: spacing.sm + 2,
+    paddingHorizontal: spacing.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  cashflowText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: colors.textOnSolid,
+    fontVariant: ['tabular-nums'],
+  },
+  quickActionsRow: {
+    flexDirection: 'row',
+    gap: spacing.sm + 2,
+  },
+  quickActionCard: {
+    flex: 1,
+    backgroundColor: colors.surfaceWhite,
+    borderRadius: radius.lg,
+    borderCurve: 'continuous',
+    paddingVertical: spacing.md,
+    paddingHorizontal: spacing.xs,
+    alignItems: 'center',
+    gap: spacing.xs + 2,
+    boxShadow: shadows.card,
+  },
+  quickActionLabel: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: colors.textPrimary,
+  },
+  sectionHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  seeAllText: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: colors.indigoAccent,
+  },
+  vaultGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.md,
+  },
+  vaultGridCell: {
+    width: '48%',
+    flexGrow: 1,
+  },
+  divider: {
+    height: 1,
+    backgroundColor: colors.divider,
+    marginHorizontal: spacing.lg,
+  },
+});

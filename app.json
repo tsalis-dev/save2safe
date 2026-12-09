@@ -19,6 +19,13 @@
       "expo-router",
       "expo-sqlite",
       [
+        "expo-image-picker",
+        {
+          "photosPermission": "save2safe membutuhkan akses galeri untuk melampirkan foto struk belanja secara lokal.",
+          "cameraPermission": "save2safe membutuhkan akses kamera untuk memotret foto struk belanja."
+        }
+      ],
+      [
         "expo-splash-screen",
         {
           "backgroundColor": "#F6F7F9",

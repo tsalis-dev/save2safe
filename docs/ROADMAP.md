@@ -26,12 +26,12 @@ Dokumen ini adalah checklist utama urutan pengerjaan proyek `save2safe`. Setiap 
 - [x] Implementasi `ledger-service` (operasi atomik Pemasukan, Pengeluaran, Transfer Antar-Dompet, Penyesuaian Saldo) + Unit Tests (Jest).
 - [x] Implementasi `utils` formatter Rupiah (`Rp 1.500.000`), kalkulator ekspresi nominal, dan kalkulasi rentang tanggal siklus bulanan fleksibel + Unit Tests.
 
-### Fase 3 — Komponen Design System, Multi-Dompet & Input Transaksi (+ Foto Struk) `[PENDING]`
-- [ ] Implementasi `src/theme.ts` dan komponen UI dasar sesuai `docs/UI_DESIGN.md`.
-- [ ] Layar & manajemen **Multi-Dompet** (tambah, ubah, penyesuaian saldo, arsip) & **Kategori**.
-- [ ] Layar **Input Transaksi Cepat** dengan Keypad Kalkulator bawaan & mode Transfer Antar-Dompet.
-- [ ] Integrasi **Lampiran Foto Struk** (kamera/galeri + kompresi gambar otomatis + preview zoom).
-- [ ] Layar **Riwayat Transaksi** lengkap dengan pencarian & filter.
+### Fase 3 — Komponen Design System, Multi-Dompet & Input Transaksi (+ Foto Struk) `[SELESAI — SIAP FASE 4]`
+- [x] Implementasi `src/theme.ts` dan komponen UI dasar sesuai `docs/UI_DESIGN.md`.
+- [x] Layar & manajemen **Multi-Dompet** (tambah, ubah, penyesuaian saldo, arsip) & **Kategori**.
+- [x] Layar **Input Transaksi Cepat** dengan Keypad Kalkulator bawaan & mode Transfer Antar-Dompet.
+- [x] Integrasi **Lampiran Foto Struk** (kamera/galeri + kompresi gambar otomatis + preview zoom).
+- [x] Layar **Riwayat Transaksi** lengkap dengan pencarian & filter.
 
 ### Fase 4 — Beranda (Dashboard) & Laporan Visual Bulanan `[PENDING]`
 - [ ] Layar **Beranda** (Total Saldo, ringkasan dompet, arus kas siklus berjalan, transaksi terakhir, banner pengingat tagihan & backup).
