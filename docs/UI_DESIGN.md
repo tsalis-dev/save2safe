@@ -30,37 +30,37 @@
 
 ---
 
-## 2. 5 Pilar Inovasi Orisinal `save2safe` (V3)
-1. **Identitas Merek *Safe Emerald* & Kanvas *Warm Alabaster***:
-   - Warna merek utama: **Safe Emerald (`#0E8F63`)** & **Slate Charcoal (`#141A21`)**.
-   - Latar belakang utama layar: **Warm Alabaster (`#F6F7F9`)**, membuat seluruh kartu putih bersih (`#FFFFFF`) melayang dengan kedalaman alami tanpa perlu banyak garis border.
+## 2. 5 Pilar Inovasi Orisinal `save2safe` (V3.1 Final)
+1. **Identitas Merek *Charcoal & Indigo* di Atas Kanvas *Warm Alabaster***:
+   - Warna utama brand & CTA: **Charcoal Primary (`#111315`)** + **Indigo Accent (`#7C5CFA`)** (tidak menggunakan Safe Emerald sebagai warna brand dominan; Emerald `#12A569` dipakai khusus untuk pemasukan, tabungan, & status aman).
+   - Latar belakang utama layar: **Warm Alabaster (`#F6F7F9`)**, membuat seluruh kartu putih bersih (`#FFFFFF`) melayang dengan kedalaman alami tanpa garis border berlebihan.
 2. **Safe Vault Card (Pengganti *Stacked Pocket*)**:
    - Kartu dompet & target tabungan berbentuk solid penuh (`borderRadius: 22–24px`) dengan **motif cincin konsentris brankas transparan** di sudut kanan atas, badge ikon SVG kiri atas, dan **mini pill arus bulanan** (`-420rb`, `+8,5jt`, `+500rb`) di sudut kanan atas.
-3. **Split Floating Dock (Ergonomis Jempol Kanan)**:
-   - Navigasi bawah terpisah menjadi **kapsul 4 tab Slate Charcoal (`#141A21`)** di kiri + **tombol solid Safe Emerald (`#0E8F63`) `+ Catat`** terpisah di kanan bawah untuk kenyamanan operasional satu tangan (*one-handed thumb zone*).
+3. **Split Floating Dock dengan Tombol Bulat `+` Terpisah (Ergonomis Jempol Kanan)**:
+   - Navigasi bawah terpisah menjadi **kapsul 4 tab Charcoal (`#111315`)** di kiri + **tombol bulat solid Charcoal (`#111315`, `62×62`) berisi ikon `+` putih polos (tanpa label teks)** terpisah di kanan bawah untuk kenyamanan jempol kanan.
 4. **Hero Beranda dengan Mini Pill Arus Kas**:
    - Kartu utama Beranda langsung menampilkan `Total Saldo Aktif` beserta 2 pill solid perbandingan siklus berjalan (`↗ Masuk` & `↘ Keluar`) agar kondisi surplus/defisit terbaca dalam 1 detik.
 5. **Widget `Safe Meter` (Skor Kesehatan Keuangan)**:
-   - Kartu solid Safe Emerald di layar Analisis yang menampilkan skor kesehatan bulanan serta rasio persentase pemasukan yang berhasil disimpan vs terpakai.
+   - Kartu solid Charcoal (`#111315`) di layar Analisis yang menampilkan skor kesehatan bulanan serta bar rasio persentase pemasukan yang tersimpan vs terpakai.
 
 ---
 
 ## 3. Aturan Ketat Implementasi Kode UI (Wajib Dipatuhi di Fase 3+)
 1. **Tanpa DOT Polos**: Seluruh ikon kategori, transaksi, dompet, chip, dan menu wajib menggunakan **aset vektor SVG custom** (diekspor dari `00 - save2safe Brand System & SVG Asset Kit (V3)` ke `assets/icons/`).
 2. **Tanpa Efek Neon & Tanpa Colored Outline**:
-   - Container sorotan, ringkasan, banner, chip aktif, dan kartu aksi **WAJIB menggunakan warna solid penuh** (`#0E8F63`, `#141A21`, `#1E7CE8`, `#5B5CE6`, `#E66A22`, `#D64557`, `#C98212`) dengan teks & ikon SVG putih kontras tinggi, **borderless (`borderWidth: 0`)**.
+   - Container sorotan, ringkasan, banner, chip aktif, dan kartu aksi **WAJIB menggunakan warna solid penuh** (`#111315`, `#7C5CFA`, `#248AF0`, `#12A569`, `#EE731E`, `#D64557`, `#C98212`) dengan teks & ikon SVG putih kontras tinggi, **borderless (`borderWidth: 0`)**.
    - Kartu daftar/form reguler menggunakan `#FFFFFF` polos di atas latar `#F6F7F9`.
 
-### Palet Warna Resmi V3
+### Palet Warna Resmi V3.1
 | Token | Hex Utama | Penggunaan |
 | :--- | :--- | :--- |
-| `brandEmerald` | `#0E8F63` | Brand utama `save2safe`, tombol `+ Catat`, Pemasukan, `Safe Meter`, Dana Darurat |
-| `slateCharcoal` | `#141A21` | Teks utama, Split Dock kiri, kartu ringkasan gelap, tab aktif |
+| `charcoalPrimary` | `#111315` | Brand utama `save2safe`, Split Dock, tombol bulat `+`, Primary CTA, `Safe Meter` |
+| `indigoAccent` | `#7C5CFA` | Dompet Utama, Belanja Dapur, grafik detail, Backup `.zip`, aksen progres |
 | `warmAlabaster` | `#F6F7F9` | Latar kanvas utama seluruh layar |
-| `surfaceWhite` | `#FFFFFF` | Kartu konten reguler, tombol keypad, form input |
-| `cobaltBlue` | `#1E7CE8` | Dompet Bank, Transportasi, WiFi, Info Transfer |
-| `deepIndigo` | `#5B5CE6` | Belanja Dapur, E-Wallet, Kartu Backup `.zip`, Tip Siklus |
-| `warmTerracotta` | `#E66A22` | Pengeluaran, Tagihan Jatuh Tempo, Hutang/Cicilan, Dana Terpisah |
+| `surfaceWhite` | `#FFFFFF` | Kartu konten reguler, tombol keypad, form input, tombol header |
+| `oceanBlue` | `#248AF0` | Dompet Bank, Transportasi, WiFi, Info Transfer |
+| `forestEmerald` | `#12A569` | Pemasukan, E-Wallet, Dana Darurat, Foto Struk Aktif, Status Aman |
+| `warmTerracotta` | `#EE731E` | Pengeluaran, Tagihan Jatuh Tempo, Hutang/Cicilan, Dana Terpisah |
 | `coralRose` | `#D64557` | Badge Notifikasi, Overbudget, Aksi Hapus |
 | `warmOchre` | `#C98212` | Listrik/PLN, status budget Waspada |
 | `textMuted` | `#64748B` | Teks label sekunder, tanggal, sub-informasi |

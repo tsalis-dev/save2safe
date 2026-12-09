@@ -170,3 +170,20 @@
 
 ### Langkah Berikutnya (Next Action)
 - Siap masuk **Fase 2**: Scaffolding proyek Expo (TypeScript + Expo Router `src/app`), migrasi database SQLite `save2safe.db`, dan implementasi core financial engine + Unit Tests (TDD).
+
+---
+
+## [2026-12-10] Sesi 1 (Lanjutan 7) — Finalisasi Palet Charcoal/Indigo & Detached Circular `+` Dock (V3.1)
+
+### Ringkasan Pekerjaan
+- Mengembalikan warna brand utama dari Safe Emerald ke **Charcoal `#111315` + Indigo `#7C5CFA`** (brand shield, tombol simpan CTA, `Safe Meter`, grafik dompet, & 4 kartu dompet Ungu/Biru/Hijau/Oranye), sembari mempertahankan seluruh inovasi V3 lainnya (*Warm Alabaster* `#F6F7F9`, *Safe Vault Cards*, *Hero Arus Kas*, *Safe Meter*, & container solid borderless).
+- Memperbarui **Split Floating Dock** di semua 8 layar utama: kapsul 4 tab `#111315` di kiri + **tombol lingkaran solid `#111315` terpisah di kanan bawah hanya dengan ikon `+` putih** (menghapus label teks "Catat").
+- Menyimpan `docs/design/save2safe.figcraft`, mengekspor ulang seluruh preview V3, memperbarui `docs/UI_DESIGN.md`, dan mem-push ke GitHub.
+
+### File Utama yang Dibuat / Diubah
+- `docs/design/save2safe.figcraft`
+- `docs/assets/screenshots/design-v3-00-brand-assets.png`, `design-v3-row1-core.png`, `design-v3-row2-input-analytics.png`, `design-v3-row3-plan-settings.png`
+- `docs/UI_DESIGN.md`, `docs/PROGRESS_LOG.md`
+
+### Langkah Berikutnya (Next Action)
+- Siap masuk **Fase 2**: Scaffolding proyek Expo (TypeScript + Expo Router `src/app`), migrasi database SQLite `save2safe.db`, dan implementasi core financial engine + Unit Tests (TDD).
