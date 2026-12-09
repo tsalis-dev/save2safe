@@ -84,3 +84,30 @@
 
 ### Langkah Berikutnya (Next Action)
 - Menunggu review & masukan revisi user terhadap `docs/design/save2safe.figcraft` (bisa langsung dibuka di aplikasi `FigCraft`). Jika sudah disetujui, lanjut ke **Fase 2** (Scaffolding proyek Expo + Database SQLite + Unit Tests).
+
+---
+
+## [2026-12-10] Sesi 1 (Lanjutan 3) — Desain Lengkap V2 Seluruh 16 Halaman Aplikasi + Custom SVG Asset Kit
+
+### Ringkasan Pekerjaan
+1. **Revisi Gaya Visual Berdasarkan Feedback User**:
+   - Menghilangkan seluruh **dot polos** di ikon kategori, transaksi, dompet, dan chip; menggantinya 100% dengan **16+ aset ikon vektor SVG custom** buatan sendiri yang dikumpulkan di papan `00 - Design System & Custom SVG Assets` (siap export `.svg`).
+   - Menghilangkan **efek neon** (mengganti badge magenta & tone terlalu mencolok dengan palet fintech matang: Indigo `#7C5CFA`, Ocean `#248AF0`, Forest `#12A569`, Terracotta `#EE731E`, Coral Rose `#D9485B`, dan bayangan netral lembut `#0F172A12`).
+2. **Perancangan Lengkap Seluruh 16 Halaman Aplikasi di `docs/design/save2safe.figcraft`**:
+   - **Baris 1 (Core)**: `01 Beranda`, `02 Semua Dompet`, `03 Detail Dompet`, `04 Riwayat Transaksi`, `05 Detail Transaksi & Struk`.
+   - **Baris 2 (Input & Analisis)**: `06 Catat Transaksi (+ Kalkulator)`, `07 Transfer Antar-Dompet`, `08 Tambah / Edit Dompet`, `09 Analisis Arus Kas`, `10 Pos Budget Bulanan`.
+   - **Baris 3 (Rencana & Pengaturan)**: `11 Tagihan & Transaksi Rutin`, `12 Tambah Tagihan Rutin`, `13 Target Tabungan & Dana Darurat`, `14 Hutang, Piutang & Cicilan`, `15 Detail Hutang & Pelunasan`, `16 Pengaturan, Kategori & Backup .zip`.
+3. **Verifikasi Visual & Pembersihan File Lama**:
+   - Melakukan verifikasi screenshot seluruh 16 layar + memperbaiki 4 teks kecil yang terlalu mepet di layar `02`, `09`, dan `16`.
+   - Menyimpan `docs/design/save2safe.figcraft` (133 KB) dan mengekspor 4 lembar preview resolusi tinggi ke `docs/assets/screenshots/`.
+
+### File Utama yang Dibuat / Diubah
+- `docs/design/save2safe.figcraft`
+- `docs/assets/screenshots/design-v2-00-assets.png`
+- `docs/assets/screenshots/design-v2-row1-core.png`
+- `docs/assets/screenshots/design-v2-row2-input-analytics.png`
+- `docs/assets/screenshots/design-v2-row3-plan-settings.png`
+- `docs/UI_DESIGN.md`, `docs/ROADMAP.md`, `docs/PROGRESS_LOG.md`
+
+### Langkah Berikutnya (Next Action)
+- Menunggu review user pada keseluruhan 16 layar V2 di `docs/design/save2safe.figcraft`. Setelah disetujui, langsung masuk **Fase 2** (Scaffolding Expo + SQLite `save2safe.db` + Engine Keuangan TDD).
