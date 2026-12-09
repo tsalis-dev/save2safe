@@ -128,3 +128,19 @@
 
 ### Langkah Berikutnya (Next Action)
 - Menunggu konfirmasi akhir user atas desain V2.1 di `save2safe.figcraft` sebelum memulai **Fase 2** (Scaffolding proyek Expo + SQLite `save2safe.db` + Unit Tests).
+
+---
+
+## [2026-12-10] Sesi 1 (Lanjutan 5) — Upgrade Container Sorotan ke Warna Solid Penuh (V2.2)
+
+### Ringkasan Pekerjaan
+- Mengubah seluruh container sorotan, ringkasan, banner, chip aktif, dan kartu aksi di seluruh 16 layar pada `docs/design/save2safe.figcraft` menjadi **warna solid penuh** (`#EE731E`, `#7C5CFA`, `#248AF0`, `#12A569`, `#D9485B`, `#111315`) dengan teks & ikon SVG putih kontras tinggi tanpa garis tepi berwarna.
+- Mencatat aturan **Solid Highlight Container** secara permanen ke `docs/UI_DESIGN.md` agar konsisten 100% saat implementasi komponen React Native.
+
+### File Utama yang Dibuat / Diubah
+- `docs/design/save2safe.figcraft`
+- `docs/assets/screenshots/design-v2-row1-core.png`, `design-v2-row2-input-analytics.png`, `design-v2-row3-plan-settings.png`
+- `docs/UI_DESIGN.md`, `docs/PROGRESS_LOG.md`
+
+### Langkah Berikutnya (Next Action)
+- Menunggu persetujuan akhir desain V2.2 dari user untuk langsung melangkah ke **Fase 2** (Scaffolding proyek Expo + Database SQLite + Unit Tests).

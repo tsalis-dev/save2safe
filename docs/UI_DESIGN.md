@@ -33,9 +33,11 @@
 
 ## 2. Aturan Desain V2 (Hasil Revisi User)
 1. **Tanpa DOT Polos**: Dilarang menggunakan lingkaran/titik warna polos sebagai ikon kategori, transaksi, dompet, atau chip. Seluruh ikon wajib menggunakan **aset vektor SVG custom** (`16+` ikon sudah didefinisikan pada papan `00 - Design System & Custom SVG Assets` di `save2safe.figcraft`).
-2. **Tanpa Efek Neon & Tanpa Colored Outline**:
-   - Palet warna menggunakan warna fintech yang matang, bersih, kontras tinggi, dan ramah mata dengan bayangan (*drop shadow*) netral lembut (`#0F172A12`), tanpa warna magenta/neon menyala atau *colored glow*.
-   - **Aturan Border Container (Wajib)**: Container dengan latar berwarna lembut (*tinted surface* seperti `#FDF8EE`, `#E9F8F1`, `#FFF7F0`, `#EBF5FF`, `#FFF1F2`) **WAJIB polos tanpa garis tepi berwarna (*borderless*, `borderWidth: 0`)** seperti kartu `Smart category` pada referensi. Garis tepi hanya boleh digunakan pada kartu putih (`#FFFFFF`) menggunakan warna abu-abu netral tipis (`#ECEEF2`), tidak pernah menggunakan outline kuning/hijau/oranye/merah.
+2. **Tanpa Efek Neon & Container Solid Tegas**:
+   - Palet warna menggunakan warna fintech solid yang matang, bersih, kontras tinggi, dan ramah mata dengan bayangan (*drop shadow*) netral lembut (`#0F172A12`), tanpa warna magenta/neon menyala atau *colored glow*.
+   - **Aturan Container (Wajib)**:
+     - **Kartu Sorotan / Ringkasan / Aksi / Banner** (Tagihan Jatuh Tempo, Ringkasan Saldo/Arus Kas/Hutang, Banner Info/Tip, Kartu Backup `.zip`, Chip Foto Struk Aktif) **WAJIB menggunakan warna solid penuh** (`#111315`, `#7C5CFA`, `#248AF0`, `#12A569`, `#EE731E`, `#D9485B`) dengan teks & ikon SVG putih kontras tinggi, **tanpa garis tepi berwarna (*borderless*, `borderWidth: 0`)** dan tanpa warna pastel pucat.
+     - **Kartu Daftar & Form Reguler** menggunakan putih bersih (`#FFFFFF`) dengan garis tepi abu-abu netral tipis (`#ECEEF2`), sedangkan kolom input/search bar menggunakan abu-abu lembut (`#F3F4F6`).
 
 ### Palet Warna Resmi V2 (Non-Neon)
 | Token | Utama | Gelap / Pocket Back | Soft Surface Tint | Penggunaan |
