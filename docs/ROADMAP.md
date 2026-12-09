@@ -14,10 +14,11 @@ Dokumen ini adalah checklist utama urutan pengerjaan proyek `save2safe`. Setiap 
 - [x] Penyiapan folder aset `docs/assets/references/` (untuk referensi UI) dan `docs/assets/screenshots/`.
 - [x] Inisialisasi Git lokal & sinkronisasi awal ke `https://github.com/tsalis-dev/save2safe`.
 
-### Fase 1 — Referensi Desain UI & Ekstraksi Design System `[MENUNGGU REFERENSI USER]`
-- [ ] Menerima gambar/screenshot referensi desain UI dari user di folder `docs/assets/references/`.
-- [ ] Membedah referensi gambar menjadi Design Tokens lengkap di `docs/UI_DESIGN.md` (palet warna Light/Dark, tipografi, radius kartu, navigasi bawah, tata letak tombol `+` & keypad kalkulator).
-- [ ] Konfirmasi rancangan sistem desain bersama user sebelum implementasi UI.
+### Fase 1 — Referensi Desain UI, FigCraft MCP & Design System `[SEDANG BERJALAN]`
+- [x] Menerima gambar/screenshot referensi desain UI dari user di folder `docs/assets/references/` (`Acuan Design.jpg`).
+- [x] Membedah referensi gambar menjadi Design Tokens awal di `docs/UI_DESIGN.md` (palet warna, container *stacked pocket card*, *floating pill nav*, & *segmented spending bar*).
+- [ ] Menghubungkan **FigCraft MCP** dan mendesain seluruh layar utama `save2safe` di file `.figcraft` untuk direview/revisi bersama user.
+- [ ] Konfirmasi final desain di FigCraft sebelum implementasi komponen kode.
 
 ### Fase 2 — Scaffolding Expo, Database SQLite & Core Financial Engine (TDD) `[PENDING]`
 - [ ] Inisialisasi proyek Expo (TypeScript + Expo Router) sesuai struktur `src/`.

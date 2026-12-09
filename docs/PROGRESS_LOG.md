@@ -37,3 +37,23 @@
 ### Langkah Berikutnya (Next Action)
 - **Opsi A (Paralel dengan Pencarian Referensi Desain)**: Mulai **Fase 2** terlebih dahulu (scaffolding proyek Expo + database SQLite `save2safe.db` + business logic kalkulasi saldo & unit test yang belum menyentuh desain visual).
 - **Opsi B (Desain Dulu)**: Menunggu user memasukkan gambar referensi desain UI ke folder `docs/assets/references/` untuk masuk ke **Fase 1** (membedah referensi menjadi Design System di `docs/UI_DESIGN.md`).
+
+---
+
+## [2026-12-10] Sesi 1 (Lanjutan) — Analisis Referensi UI `Acuan Design.jpg` & Rencana Integrasi FigCraft MCP
+
+### Ringkasan Pekerjaan
+1. **Penerimaan & Analisis Referensi Visual**:
+   - User menambahkan `docs/assets/references/Acuan Design.jpg` sebagai acuan tata letak, bentuk container (kartu model *stacked pocket/wallet* 2x2, kapsul aksi cepat, *floating pill bottom bar* hitam dengan tombol `+` putih, *segmented spending bar*, dan *outlined stat cards*), pemilihan warna (putih bersih `#FFFFFF` dengan 4 aksen vibrant: Violet `#8B5CF6`, Sky Blue `#2294F2`, Emerald `#05B169`, Tangerine `#F97316`), serta gaya aset ilustratif.
+   - Seluruh DNA visual dan token awal telah didokumentasikan ke `docs/UI_DESIGN.md`.
+2. **Evaluasi Alur FigCraft MCP**:
+   - Dikonfirmasi bahwa **FigCraft** mendukung integrasi **MCP Server** (`figcraft-cli mcp`, baik mode `--attach` ke aplikasi desktop maupun `--headless`) yang kompatibel dengan `mcp_config.json` Antigravity.
+   - Aplikasi `FigCraft` belum terdeteksi terinstal di PC lokal saat ini; siap dihubungkan ke `mcp_config.json` segera setelah aplikasi/CLI FigCraft tersedia di PC user.
+
+### File Utama yang Dibuat / Diubah
+- `docs/assets/references/Acuan Design.jpg` (ditambahkan oleh user)
+- `docs/UI_DESIGN.md` (diperbarui dengan ekstraksi Design Tokens & komponen dari gambar referensi)
+- `docs/PROGRESS_LOG.md`
+
+### Langkah Berikutnya (Next Action)
+- Setup koneksi **FigCraft MCP** di PC user, lalu mulai menggambar rancangan seluruh layar `save2safe` di dalam file `.figcraft` (`docs/design/save2safe.figcraft`).
