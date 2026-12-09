@@ -187,3 +187,22 @@
 
 ### Langkah Berikutnya (Next Action)
 - Siap masuk **Fase 2**: Scaffolding proyek Expo (TypeScript + Expo Router `src/app`), migrasi database SQLite `save2safe.db`, dan implementasi core financial engine + Unit Tests (TDD).
+
+---
+
+## [2026-12-10] Sesi 1 (Lanjutan 8) — Pembuatan Logo Resmi Konsep A, Custom Vector Wordmark & Splash Screen (V3.2)
+
+### Ringkasan Pekerjaan
+- Merancang 3 konsep Logo Mark & Custom Vector Wordmark (100% kurva vektor SVG, bukan text font) di `00B - Logo & Custom Wordmark Exploration`.
+- User memilih **Konsep A (Vault S-Shield — pita S dua warna Putih & Indigo yang saling menyambung mulus + wordmark vektor `save[2]safe` ber-badge angka `2` Indigo solid)**.
+- Memasang Logo Mark & Custom Vector Wordmark resmi Konsep A ke Header Layar `01 - Beranda`, `00 - Brand System`, serta menambahkan Layar `00 - Splash Screen (Launch)` di `docs/design/save2safe.figcraft`.
+- Mengekspor aset brand siap pakai (`save2safe-icon.svg`, `save2safe-icon-1024.png`, & `save2safe-wordmark.svg`) ke `docs/assets/brand/` dan menyempurnakan kurva S agar 100% mulus di resolusi 1024×1024.
+
+### File Utama yang Dibuat / Diubah
+- `docs/design/save2safe.figcraft` (17 layar lengkap + Brand System + Eksplorasi Logo)
+- `docs/assets/brand/save2safe-icon.svg`, `save2safe-icon-1024.png`, `save2safe-wordmark.svg`
+- `docs/assets/screenshots/design-v3-logo-concepts.png`, `design-v3-splash-and-home.png`, `design-v3-row1-core.png`, `design-v3-00-brand-assets.png`
+- `docs/UI_DESIGN.md`, `docs/PROGRESS_LOG.md`
+
+### Langkah Berikutnya (Next Action)
+- Fase 1 (Desain UI & Identitas Brand) 100% tuntas. Siap melangkah ke **Fase 2**: Scaffolding Proyek Expo + Database SQLite `save2safe.db` + Mesin Perhitungan Saldo & Unit Tests (TDD).

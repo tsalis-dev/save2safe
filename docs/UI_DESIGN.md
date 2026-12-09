@@ -1,7 +1,12 @@
 # Panduan Desain UI/UX (Design System V3 — Original Signature) — `save2safe`
 
-- **Status Saat Ini**: `DESAIN ORISINAL V3 LENGKAP (16 LAYAR + BRAND & SVG ASSET KIT) SELESAI DI FIGCRAFT`
+- **Status Saat Ini**: `DESAIN ORISINAL V3.2 FINAL (LOGO RESMI + WORDMARK VEKTOR + 17 LAYAR + SVG KIT) SELESAI`
 - **File Master Desain**: [`docs/design/save2safe.figcraft`](./design/save2safe.figcraft)
+- **Aset Brand Resmi (Siap Pakai di Expo & APK Android)**:
+  - Logo Mark SVG: [`docs/assets/brand/save2safe-icon.svg`](./assets/brand/save2safe-icon.svg)
+  - App Icon Android 1024×1024: [`docs/assets/brand/save2safe-icon-1024.png`](./assets/brand/save2safe-icon-1024.png)
+  - Custom Vector Wordmark `save[2]safe` SVG: [`docs/assets/brand/save2safe-wordmark.svg`](./assets/brand/save2safe-wordmark.svg)
+  - Preview Splash Screen & Beranda: [`docs/assets/screenshots/design-v3-splash-and-home.png`](./assets/screenshots/design-v3-splash-and-home.png)
 - **Referensi Inspirasi Awal**: [`docs/assets/references/Acuan Design.jpg`](./assets/references/Acuan%20Design.jpg) *(telah diinovasi penuh menjadi identitas visual orisinal `save2safe`)*
 
 ---
