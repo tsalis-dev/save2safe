@@ -20,11 +20,11 @@ Dokumen ini adalah checklist utama urutan pengerjaan proyek `save2safe`. Setiap 
 - [x] Menerapkan seluruh 5 inovasi orisinal (*Safe Emerald + Warm Alabaster*, *Safe Vault Cards*, *Split Floating Dock*, *Hero Arus Kas*, & *Widget `Safe Meter`*) dengan container solid penuh, tanpa dot polos, tanpa efek neon, dan tanpa colored outline.
 - [x] Verifikasi visual seluruh 16 layar + ekspor lembar preview V3 ke `docs/assets/screenshots/`.
 
-### Fase 2 — Scaffolding Expo, Database SQLite & Core Financial Engine (TDD) `[PENDING]`
-- [ ] Inisialisasi proyek Expo (TypeScript + Expo Router) sesuai struktur `src/`.
-- [ ] Implementasi koneksi `expo-sqlite`, sistem migrasi skema v1, dan data kategori awal Bahasa Indonesia.
-- [ ] Implementasi `ledger-service` (operasi atomik Pemasukan, Pengeluaran, Transfer Antar-Dompet, Penyesuaian Saldo) + Unit Tests (Jest).
-- [ ] Implementasi `utils` formatter Rupiah (`Rp 1.500.000`), kalkulator ekspresi nominal, dan kalkulasi rentang tanggal siklus bulanan fleksibel + Unit Tests.
+### Fase 2 — Scaffolding Expo, Database SQLite & Core Financial Engine (TDD) `[SELESAI — SIAP FASE 3]`
+- [x] Inisialisasi proyek Expo (TypeScript + Expo Router) sesuai struktur `src/`.
+- [x] Implementasi koneksi `expo-sqlite`, sistem migrasi skema v1, dan data kategori awal Bahasa Indonesia.
+- [x] Implementasi `ledger-service` (operasi atomik Pemasukan, Pengeluaran, Transfer Antar-Dompet, Penyesuaian Saldo) + Unit Tests (Jest).
+- [x] Implementasi `utils` formatter Rupiah (`Rp 1.500.000`), kalkulator ekspresi nominal, dan kalkulasi rentang tanggal siklus bulanan fleksibel + Unit Tests.
 
 ### Fase 3 — Komponen Design System, Multi-Dompet & Input Transaksi (+ Foto Struk) `[PENDING]`
 - [ ] Implementasi `src/theme.ts` dan komponen UI dasar sesuai `docs/UI_DESIGN.md`.

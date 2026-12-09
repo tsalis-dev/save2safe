@@ -225,3 +225,41 @@
 
 ### Langkah Berikutnya (Next Action)
 - Fase 1 (Desain UI & Identitas Brand) 100% final. Siap memulai **Fase 2**: Scaffolding Proyek Expo + Database SQLite `save2safe.db` + Core Financial Engine & Unit Tests (TDD).
+
+
+---
+
+## [2026-12-10] Sesi 2 — Scaffolding Expo SDK 58, Database SQLite v1 & Core Financial Engine via TDD (Fase 2 Selesai)
+
+### Ringkasan Pekerjaan
+1. **Scaffolding Proyek Expo (SDK 58 + TypeScript + Expo Router `src/app/`)**:
+   - Menginisialisasi proyek Expo SDK `~58.1.2` (`expo-router ~58.0.35`, `react 19.3.0`, `react-native 0.88.2`, `typescript ~6.0.3`) menggunakan `@expo/agent-cli` dan menggabungkannya dengan struktur dokumen & skill `save2safe`.
+   - Mengonfigurasi `app.json` (`slug: "save2safe"`, `scheme: "save2safe"`, `android.package: "com.tsalisdev.save2safe"`, plugin `expo-sqlite`, splash `#F6F7F9`), menyalin aset brand resmi V3.3 (`assets/images/icon.png`, `splash-icon.png`, `android-icon-foreground.png`, serta SVG brand di `assets/brand/`), dan memasang dependensi inti (`expo-sqlite`, `expo-crypto`, `expo-file-system`, `jest`, `ts-jest`, `@types/jest`).
+2. **Utilitas Inti Keuangan via TDD (`src/utils/`)**:
+   - `currency.ts`: Validasi bilangan bulat Rupiah penuh (`assertIntegerRupiah`, menolak float/NaN), formatter `formatRupiah` (dukungan `signed` & `compact` seperti `Rp 1,5 jt`), dan parser input `parseRupiahInput`.
+   - `calculator.ts`: Parser ekspresi matematika *recursive-descent* aman tanpa `eval` (mendukung `+ - − * × / ÷`, pemisah ribuan titik Indonesia, prioritas operasi, dan evaluasi langsung saat pengguna masih mengetik operator di akhir).
+   - `cycle-date.ts`: Kalkulasi rentang siklus bulanan fleksibel (`getCycleRange` tanggal `1..31` dengan *clamping* bulan pendek seperti Februari/30 hari, serta `shiftCycleReference`).
+3. **Layer Database SQLite Lokal (`save2safe.db`) & Seeding (`src/db/`)**:
+   - `migrations.ts`: Skema v1 lengkap seluruh 10 tabel PRD/ARCHITECTURE (`wallets`, `categories`, `transactions`, `budgets`, `recurring_rules`, `recurring_occurrences`, `savings_goals`, `debts`, `debt_payments`, `app_settings`) lengkap dengan `PRAGMA journal_mode = WAL`, `PRAGMA foreign_keys = ON`, `CHECK` constraints, indeks query utama, serta pelacakan versi `PRAGMA user_version = 1`.
+   - `seed.ts`: Pengisian idempoten 18 kategori awal Bahasa Indonesia (12 Pengeluaran + 6 Pemasukan) beserta pengaturan awal `app_settings` (`cycle_start_day = '1'`, `backup_reminder_days = '7'`, `hide_balance = '0'`).
+   - `client.ts` & `test-sqlite-adapter.ts`: Entrypoint `expo-sqlite` untuk runtime aplikasi serta adapter SQLite *in-memory* asli (Node 22 `node:sqlite`) untuk pengujian integrasi DDL, FK, CHECK, dan rollback atomik.
+4. **Core Atomic Financial Engine (`src/services/ledger-service.ts`)**:
+   - Seluruh operasi mutasi saldo dibungkus transaksi SQLite atomik (`withTransactionAsync`) menggunakan integer Rupiah penuh: `createWallet`, `getWalletById`, `listActiveWallets`, `getTotalActiveBalance`, `recordTransaction` (`income`, `expense`, `transfer` + `adminFee` opsional), `updateTransaction` (revert dampak saldo lama lalu terapkan dampak baru secara atomik), `deleteTransaction` (mengembalikan `deletedReceiptUri` untuk pembersihan file struk), `adjustWalletBalance`, serta `getCycleCashflowSummary`.
+
+### Hasil Verifikasi
+- `npm run typecheck` (`tsc --noEmit`): **PASS (0 error)**.
+- `npx @expo/agent-cli typecheck`: **PASS (0 error)**.
+- `npm test` (`jest`): **PASS — 5/5 test suites, 28/28 tests lulus** (`currency.test.ts`, `calculator.test.ts`, `cycle-date.test.ts`, `migrations.test.ts`, `ledger-service.test.ts`).
+
+### File Utama yang Dibuat / Diubah
+- `package.json`, `app.json`, `tsconfig.json`, `jest.config.js`
+- `assets/brand/save2safe-icon.svg`, `assets/brand/save2safe-wordmark.svg`, `assets/images/icon.png`, `assets/images/splash-icon.png`, `assets/images/android-icon-foreground.png`
+- `src/utils/currency.ts`, `src/utils/currency.test.ts`
+- `src/utils/calculator.ts`, `src/utils/calculator.test.ts`
+- `src/utils/cycle-date.ts`, `src/utils/cycle-date.test.ts`
+- `src/db/types.ts`, `src/db/migrations.ts`, `src/db/migrations.test.ts`, `src/db/seed.ts`, `src/db/client.ts`, `src/db/test-sqlite-adapter.ts`
+- `src/services/ledger-service.ts`, `src/services/ledger-service.test.ts`
+- `docs/ROADMAP.md`, `README.md`, `docs/PROGRESS_LOG.md`
+
+### Langkah Berikutnya (Next Action)
+- Masuk **Fase 3**: Mengekspor 16 custom SVG icons dari `docs/design/save2safe.figcraft` ke `assets/icons/`, membangun `src/theme.ts` & komponen Design System V3.3 (container solid borderless, *Safe Vault Cards*, *Split Floating Dock*), serta mengimplementasikan layar **Multi-Dompet**, **Input Transaksi Cepat (+ Keypad Kalkulator + Foto Struk Terkompresi)**, dan **Riwayat Transaksi**.
