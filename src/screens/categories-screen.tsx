@@ -18,6 +18,7 @@ import {
   SELECTABLE_CATEGORY_ICONS,
   type AppIconName,
 } from '@/components/app-icon';
+import { SegmentedControl } from '@/components/motion';
 import { ScreenHeader, SolidButton, WhiteCard } from '@/components/ui-primitives';
 import type { Category, CategoryKind } from '@/db/types';
 import {
@@ -140,24 +141,16 @@ export function CategoriesScreen() {
         onRightPress={openCreateModal}
       />
 
-      {/* Segment Switcher */}
+      {/* Gliding Segment Switcher */}
       <View style={styles.switcherWrap}>
-        <View style={styles.switcher}>
-          {(['expense', 'income'] as const).map((tab) => {
-            const active = kind === tab;
-            return (
-              <Pressable
-                key={tab}
-                onPress={() => setKind(tab)}
-                style={[styles.switchPill, active && styles.switchPillActive]}
-              >
-                <Text style={[styles.switchText, active && styles.switchTextActive]}>
-                  {tab === 'expense' ? 'Pengeluaran' : 'Pemasukan'}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </View>
+        <SegmentedControl
+          value={kind}
+          onChange={setKind}
+          options={[
+            { key: 'expense', label: 'Pengeluaran' },
+            { key: 'income', label: 'Pemasukan' },
+          ]}
+        />
       </View>
 
       <ScrollView

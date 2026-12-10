@@ -13,6 +13,7 @@ import {
 import { useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { IconBadge } from '@/components/app-icon';
+import { AnimatedProgressBar } from '@/components/motion';
 import { EmptyState, SolidButton } from '@/components/ui-primitives';
 import type { DebtKind, Wallet } from '@/db/types';
 import { createDebt, type DebtsOverview } from '@/services/debt-service';
@@ -190,17 +191,11 @@ export function DebtsTabSection({
                   </View>
                 </View>
 
-                <View style={styles.progressTrack}>
-                  <View
-                    style={[
-                      styles.progressFill,
-                      {
-                        width: `${Math.min(100, Math.max(item.progressPercent > 0 ? 4 : 0, item.progressPercent))}%`,
-                        backgroundColor: accent,
-                      },
-                    ]}
-                  />
-                </View>
+                <AnimatedProgressBar
+                  percent={Math.min(100, Math.max(item.progressPercent > 0 ? 4 : 0, item.progressPercent))}
+                  fillColor={accent}
+                  height={7}
+                />
 
                 <Text style={typography.subtext}>
                   {item.progressPercent}% terbayar ({formatRupiah(item.paidAmount, { compact: true })} dari{' '}

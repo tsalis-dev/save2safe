@@ -14,6 +14,7 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { AppIcon, IconBadge } from '@/components/app-icon';
+import { FadeSlideIn, PressableScale } from '@/components/motion';
 import { ScreenHeader, SolidButton } from '@/components/ui-primitives';
 import { evaluateBackupReminder } from '@/services/backup-archive';
 import {
@@ -177,6 +178,7 @@ export function SettingsScreen() {
         showsVerticalScrollIndicator={false}
       >
         {/* Solid Indigo Backup Hero Card (Screen 16 — 100% Live .zip Backup & Restore) */}
+        <FadeSlideIn index={0}>
         <View style={styles.backupHero}>
           <View style={styles.backupTop}>
             <IconBadge icon="backup" backgroundColor={colors.glassWhite} size={44} />
@@ -189,13 +191,14 @@ export function SettingsScreen() {
           </View>
 
           <View style={styles.backupActions}>
-            <Pressable
+            <PressableScale
               disabled={backingUp || restoring}
+              scaleTo={0.96}
               onPress={handleCreateBackup}
-              style={({ pressed }) => [
+              style={{ flex: 1 }}
+              contentStyle={[
                 styles.backupBtnWhite,
                 (backingUp || restoring) && { opacity: 0.6 },
-                pressed && { opacity: 0.85 },
               ]}
             >
               {backingUp ? (
@@ -203,14 +206,15 @@ export function SettingsScreen() {
               ) : (
                 <Text style={styles.backupBtnWhiteText}>Buat Backup (.zip)</Text>
               )}
-            </Pressable>
-            <Pressable
+            </PressableScale>
+            <PressableScale
               disabled={backingUp || restoring}
+              scaleTo={0.96}
               onPress={handleRestoreBackup}
-              style={({ pressed }) => [
+              style={{ flex: 1 }}
+              contentStyle={[
                 styles.backupBtnGlass,
                 (backingUp || restoring) && { opacity: 0.6 },
-                pressed && { opacity: 0.8 },
               ]}
             >
               {restoring ? (
@@ -218,7 +222,7 @@ export function SettingsScreen() {
               ) : (
                 <Text style={styles.backupBtnGlassText}>Restore .zip</Text>
               )}
-            </Pressable>
+            </PressableScale>
           </View>
 
           <View style={styles.backupReminderRow}>
@@ -241,6 +245,7 @@ export function SettingsScreen() {
             />
           </View>
         </View>
+        </FadeSlideIn>
 
         <Text style={typography.sectionTitle}>Preferensi Keuangan</Text>
 

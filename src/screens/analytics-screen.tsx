@@ -12,6 +12,7 @@ import { useSQLiteContext } from 'expo-sqlite';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { AppIcon, IconBadge } from '@/components/app-icon';
 import { CashflowBarChart } from '@/components/cashflow-bar-chart';
+import { AnimatedProgressBar, FadeSlideIn, PressableScale } from '@/components/motion';
 import { EmptyState, ScreenHeader, WhiteCard } from '@/components/ui-primitives';
 import {
   getAnalyticsReport,
@@ -136,6 +137,7 @@ export function AnalyticsScreen() {
         </View>
 
         {/* Safe Meter Hero Widget Solid Charcoal (Screen 09) */}
+        <FadeSlideIn index={0}>
         <View style={styles.safeMeterCard}>
           <View pointerEvents="none" style={styles.smRingOuter} />
           <View pointerEvents="none" style={styles.smRingInner} />
@@ -164,17 +166,12 @@ export function AnalyticsScreen() {
             </Text>
           </View>
 
-          <View style={styles.smBarTrack}>
-            <View
-              style={[
-                styles.smBarFill,
-                {
-                  width: `${meterFillWidth}%`,
-                  backgroundColor: meterBarColor,
-                },
-              ]}
-            />
-          </View>
+          <AnimatedProgressBar
+            percent={meterFillWidth}
+            fillColor={meterBarColor}
+            trackColor="rgba(255, 255, 255, 0.16)"
+            height={10}
+          />
 
           <View style={styles.smFooterRow}>
             <Text style={styles.smFooterLeft}>
@@ -186,8 +183,10 @@ export function AnalyticsScreen() {
             </Text>
           </View>
         </View>
+        </FadeSlideIn>
 
         {/* Cashflow Trio Solid Cards (Forest Emerald, Warm Terracotta, Indigo/Coral) */}
+        <FadeSlideIn index={1}>
         <View style={styles.trioRow}>
           <View style={[styles.trioCard, { backgroundColor: colors.forestEmerald }]}>
             <Text style={styles.trioLabel}>Pemasukan</Text>
@@ -223,19 +222,24 @@ export function AnalyticsScreen() {
             </Text>
           </View>
         </View>
+        </FadeSlideIn>
 
         {/* 6-Month Cashflow Bar Chart */}
         {report ? (
+          <FadeSlideIn index={2}>
           <WhiteCard>
             <CashflowBarChart data={report.sixMonthTrend} />
           </WhiteCard>
+          </FadeSlideIn>
         ) : null}
 
         {/* Quick Link to Pos Budget Bulanan (Screen 10) */}
-        <Pressable
+        <FadeSlideIn index={3}>
+        <PressableScale
           accessibilityRole="button"
+          scaleTo={0.97}
           onPress={() => router.push('/budgets')}
-          style={({ pressed }) => [styles.budgetShortcut, pressed && { opacity: 0.9 }]}
+          contentStyle={styles.budgetShortcut}
         >
           <View style={styles.budgetShortcutIcon}>
             <AppIcon name="grocery" size={20} color={colors.textOnSolid} />
@@ -247,7 +251,8 @@ export function AnalyticsScreen() {
             </Text>
           </View>
           <AppIcon name="chevron_right" size={18} color={colors.textOnSolid} />
-        </Pressable>
+        </PressableScale>
+        </FadeSlideIn>
 
         {/* Pengeluaran per Kategori */}
         <View style={styles.sectionHeader}>
@@ -308,17 +313,11 @@ export function AnalyticsScreen() {
                         {formatRupiah(cat.totalAmount)}
                       </Text>
                     </View>
-                    <View style={styles.catMiniTrack}>
-                      <View
-                        style={[
-                          styles.catMiniFill,
-                          {
-                            width: `${Math.max(4, cat.percent)}%`,
-                            backgroundColor: cat.color,
-                          },
-                        ]}
-                      />
-                    </View>
+                    <AnimatedProgressBar
+                      percent={Math.max(4, cat.percent)}
+                      fillColor={cat.color}
+                      height={6}
+                    />
                     <Text style={typography.subtext}>
                       {cat.txCount} transaksi pada siklus ini
                     </Text>

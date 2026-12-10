@@ -431,3 +431,26 @@
 
 ### Langkah Berikutnya (Next Action)
 - Masuk **Fase 8 (Final)**: Audit performa & kualitas React Native (`react-native-best-practices`), verifikasi end-to-end bundling Android & pengujian akhir, konfigurasi build `.apk` rilis (`eas.json` / local Android Gradle build), serta panduan instalasi `.apk` untuk HP saudara.
+
+
+---
+
+## [2026-12-10] Sesi 2 (Lanjutan 6) — Polish Animasi UI-Thread Reanimated v4, Transisi Halaman Mulus, & Tombol Taktil
+
+### Ringkasan Pekerjaan
+1. **Live Preview di HP Android via Expo Go**:
+   - Menjalankan server Expo Metro (`exp://10.247.95.170:8081`) sehingga user dapat mencoba aplikasi `save2safe` langsung di HP Android tanpa emulator (2223 modul terbundle mulus tanpa error).
+2. **Sistem Animasi UI-Thread 60fps (`src/components/motion.tsx`, mengikuti skill `expo-animation`)**:
+   - `PressableScale`: Respon tekan fisik 120ms (`scale: 0.965`, `cubicBezier(0.23, 1, 0.32, 1)`) via Reanimated CSS transition di UI thread + getaran *haptic* (`selection`/`light`/`medium`) pas di frame tekan + `pressRetentionOffset={16}` + dukungan `useReducedMotion()`.
+   - `FadeSlideIn`: Animasi masuk *staggered* lembut (`FadeInDown` 260ms ease-out, otomatis menyederhana ke fade di Reduced Motion).
+   - `AnimatedProgressBar`: Animasi isi progress bar mulus 360ms di UI thread (dipakai di `Safe Meter`, `Pos Budget`, `Target Tabungan`, & `Hutang/Cicilan`).
+   - `SegmentedControl`: Indikator pil Charcoal `#111315` yang meluncur mulus (`translateX` + `width`, 240ms `ease-in-out`) pada `Catat Transaksi`, `Rencana Keuangan`, dan `Kelola Kategori`.
+3. **Upgrade Transisi Halaman, Split Floating Dock, & Keypad Kalkulator**:
+   - `src/app/_layout.tsx` & `src/app/(tabs)/_layout.tsx`: Transisi natif `ios_from_right` (`animationMatchesGesture: true`, 260ms) untuk navigasi halaman, `slide_from_bottom` untuk modal form, `fade` halus antar-tab peer, serta fallback otomatis ke `fade` jika *Reduced Motion* aktif.
+   - `src/components/split-floating-dock.tsx`: Pil putih aktif meluncur mulus antar-4 tab di dalam kapsul Charcoal + tombol bulat `+` taktil (`scaleTo={0.92}`).
+   - `src/components/safe-vault-card.tsx`, `src/components/ui-primitives.tsx`, & seluruh layar utama: Seluruh tombol CTA, tombol header, kartu dompet, quick action, dan 16 tombol keypad kalkulator kini memakai `PressableScale` yang responsif dan nyaman ditekan.
+
+### Hasil Verifikasi
+- `npm run typecheck` (`tsc --noEmit`): **PASS (0 error)**.
+- `npx @expo/agent-cli typecheck`: **PASS (0 error)**.
+- `npm test` (`jest`): **PASS — 12/12 test suites, 55/55 tests lulus**.

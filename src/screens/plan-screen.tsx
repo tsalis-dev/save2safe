@@ -16,6 +16,7 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { AppIcon, IconBadge } from '@/components/app-icon';
+import { FadeSlideIn, PressableScale, SegmentedControl } from '@/components/motion';
 import { EmptyState, ScreenHeader, SolidButton, WhiteCard } from '@/components/ui-primitives';
 import type { Wallet } from '@/db/types';
 import { DebtsTabSection } from '@/screens/plan/debts-tab-section';
@@ -178,30 +179,17 @@ export function PlanScreen() {
         }}
       />
 
-      {/* 3-Segment Plan Switcher (Screen 11) */}
+      {/* 3-Segment Gliding Plan Switcher (Screen 11) */}
       <View style={styles.switcherWrap}>
-        <View style={styles.switcher}>
-          {(
-            [
-              { key: 'recurring', label: 'Tagihan Rutin' },
-              { key: 'savings', label: 'Tabungan' },
-              { key: 'debts', label: 'Hutang/Cicilan' },
-            ] as const
-          ).map((tab) => {
-            const active = segment === tab.key;
-            return (
-              <Pressable
-                key={tab.key}
-                onPress={() => setSegment(tab.key)}
-                style={[styles.switchPill, active && styles.switchPillActive]}
-              >
-                <Text style={[styles.switchText, active && styles.switchTextActive]}>
-                  {tab.label}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </View>
+        <SegmentedControl
+          value={segment}
+          onChange={setSegment}
+          options={[
+            { key: 'recurring', label: 'Tagihan Rutin' },
+            { key: 'savings', label: 'Tabungan' },
+            { key: 'debts', label: 'Hutang/Cicilan' },
+          ]}
+        />
       </View>
 
       <ScrollView
@@ -253,33 +241,31 @@ export function PlanScreen() {
                     </View>
 
                     <View style={styles.dueActionsRow}>
-                      <Pressable
+                      <PressableScale
                         accessibilityRole="button"
                         disabled={confirming}
+                        scaleTo={0.96}
                         onPress={() => handleConfirmDirect(item)}
-                        style={({ pressed }) => [
-                          styles.btnWhite,
-                          pressed && { opacity: 0.85 },
-                        ]}
+                        style={{ flex: 1.2 }}
+                        contentStyle={styles.btnWhite}
                       >
                         <Text style={styles.btnWhiteText}>
                           {item.type === 'income' ? 'Konfirmasi Terima' : 'Konfirmasi Bayar'}
                         </Text>
-                      </Pressable>
+                      </PressableScale>
 
-                      <Pressable
+                      <PressableScale
                         accessibilityRole="button"
+                        scaleTo={0.96}
                         onPress={() => {
                           setConfirmTarget(item);
                           setOverrideInput(String(item.amount));
                         }}
-                        style={({ pressed }) => [
-                          styles.btnGlass,
-                          pressed && { opacity: 0.8 },
-                        ]}
+                        style={{ flex: 1 }}
+                        contentStyle={styles.btnGlass}
                       >
                         <Text style={styles.btnGlassText}>Ubah Nominal</Text>
-                      </Pressable>
+                      </PressableScale>
                     </View>
 
                     <Pressable
@@ -373,18 +359,22 @@ export function PlanScreen() {
             />
           </>
         ) : segment === 'savings' ? (
-          <SavingsTabSection
-            totalSaved={totalSaved}
-            goals={savingsGoals}
-            wallets={wallets}
-            onRefresh={loadData}
-          />
+          <FadeSlideIn key="tab-savings" index={0}>
+            <SavingsTabSection
+              totalSaved={totalSaved}
+              goals={savingsGoals}
+              wallets={wallets}
+              onRefresh={loadData}
+            />
+          </FadeSlideIn>
         ) : (
-          <DebtsTabSection
-            overview={debtsOverview}
-            wallets={wallets}
-            onRefresh={loadData}
-          />
+          <FadeSlideIn key="tab-debts" index={0}>
+            <DebtsTabSection
+              overview={debtsOverview}
+              wallets={wallets}
+              onRefresh={loadData}
+            />
+          </FadeSlideIn>
         )}
       </ScrollView>
 

@@ -16,6 +16,7 @@ import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { AppIcon, IconBadge } from '@/components/app-icon';
+import { AnimatedProgressBar, FadeSlideIn } from '@/components/motion';
 import { EmptyState, ScreenHeader, SolidButton, WhiteCard } from '@/components/ui-primitives';
 import type { Wallet } from '@/db/types';
 import {
@@ -222,6 +223,7 @@ export function DebtDetailScreen() {
         }
       >
         {/* Solid Hero Card (Screen 15) */}
+        <FadeSlideIn index={0}>
         <View style={[styles.heroCard, { backgroundColor: heroBg }]}>
           <View pointerEvents="none" style={styles.heroRing} />
           <View style={styles.statusPill}>
@@ -238,20 +240,20 @@ export function DebtDetailScreen() {
             {isPaid ? 'LUNAS' : formatRupiah(debt.remaining_amount)}
           </Text>
 
-          <View style={styles.barTrack}>
-            <View
-              style={[
-                styles.barFill,
-                { width: `${Math.min(100, Math.max(debt.progressPercent > 0 ? 4 : 0, debt.progressPercent))}%` },
-              ]}
-            />
-          </View>
+          <AnimatedProgressBar
+            percent={Math.min(100, Math.max(debt.progressPercent > 0 ? 4 : 0, debt.progressPercent))}
+            fillColor={colors.surfaceWhite}
+            trackColor="rgba(255, 255, 255, 0.25)"
+            height={8}
+            style={{ marginTop: spacing.sm }}
+          />
 
           <Text style={styles.heroProgressText}>
             Sudah {isPayable ? 'bayar' : 'diterima'} {formatRupiah(debt.paidAmount)} dari{' '}
             {formatRupiah(debt.total_amount)} ({debt.progressPercent}%)
           </Text>
         </View>
+        </FadeSlideIn>
 
         {/* Due Date Solid Charcoal Strip (Screen 15) */}
         {debt.due_date ? (

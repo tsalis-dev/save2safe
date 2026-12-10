@@ -11,6 +11,7 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { AppIcon, IconBadge } from '@/components/app-icon';
+import { FadeSlideIn } from '@/components/motion';
 import { EmptyState, ScreenHeader, SolidButton, WhiteCard } from '@/components/ui-primitives';
 import {
   getAppSetting,
@@ -75,6 +76,7 @@ export function WalletsScreen() {
         }
       >
         {/* Solid Summary Row (Charcoal Active + Terracotta Separate Vault) */}
+        <FadeSlideIn index={0}>
         <View style={styles.summaryRow}>
           <View style={[styles.summaryCard, { backgroundColor: colors.charcoalPrimary }]}>
             <Text style={styles.summaryLabel}>Total Saldo Aktif</Text>
@@ -96,6 +98,7 @@ export function WalletsScreen() {
             </Text>
           </View>
         </View>
+        </FadeSlideIn>
 
         {/* Section Header + Category Shortcut */}
         <View style={styles.sectionHeader}>

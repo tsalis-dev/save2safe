@@ -13,6 +13,7 @@ import {
 import * as Haptics from 'expo-haptics';
 import { useSQLiteContext } from 'expo-sqlite';
 import { AppIcon, IconBadge, type AppIconName } from '@/components/app-icon';
+import { AnimatedProgressBar, PressableScale } from '@/components/motion';
 import { EmptyState, SolidButton, WhiteCard } from '@/components/ui-primitives';
 import type { Wallet } from '@/db/types';
 import {
@@ -287,32 +288,32 @@ export function SavingsTabSection({
 
                 <View style={styles.goalBtnRow}>
                   {goal.current_amount > 0 ? (
-                    <Pressable
+                    <PressableScale
                       accessibilityRole="button"
+                      scaleTo={0.94}
                       onPress={() => openActionModal(goal, 'withdraw')}
-                      style={({ pressed }) => [styles.withdrawPill, pressed && { opacity: 0.8 }]}
+                      contentStyle={styles.withdrawPill}
                     >
                       <Text style={styles.withdrawText}>Tarik</Text>
-                    </Pressable>
+                    </PressableScale>
                   ) : null}
-                  <Pressable
+                  <PressableScale
                     accessibilityRole="button"
+                    scaleTo={0.94}
                     onPress={() => openActionModal(goal, 'deposit')}
-                    style={({ pressed }) => [styles.depositPill, pressed && { opacity: 0.85 }]}
+                    contentStyle={styles.depositPill}
                   >
                     <Text style={styles.depositText}>+ Setor</Text>
-                  </Pressable>
+                  </PressableScale>
                 </View>
               </View>
 
-              <View style={styles.barTrack}>
-                <View
-                  style={[
-                    styles.barFill,
-                    { width: `${Math.min(100, Math.max(goal.percent > 0 ? 4 : 0, goal.percent))}%` },
-                  ]}
-                />
-              </View>
+              <AnimatedProgressBar
+                percent={Math.min(100, Math.max(goal.percent > 0 ? 4 : 0, goal.percent))}
+                fillColor={colors.surfaceWhite}
+                trackColor="rgba(255, 255, 255, 0.25)"
+                height={8}
+              />
             </Pressable>
           ))}
         </View>

@@ -16,6 +16,7 @@ import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { AppIcon, IconBadge } from '@/components/app-icon';
+import { PressableScale, SegmentedControl } from '@/components/motion';
 import { EmptyState, ScreenHeader, SolidButton, WhiteCard } from '@/components/ui-primitives';
 import type { Category, Wallet } from '@/db/types';
 import {
@@ -405,35 +406,17 @@ export function TransactionFormScreen() {
         onRightPress={mode !== 'transfer' ? () => setExpression('') : undefined}
       />
 
-      {/* 3-Mode Type Switcher */}
+      {/* 3-Mode Gliding Type Switcher */}
       <View style={styles.switcherWrap}>
-        <View style={styles.switcher}>
-          {(
-            [
-              { key: 'expense', label: 'Pengeluaran' },
-              { key: 'income', label: 'Pemasukan' },
-              { key: 'transfer', label: 'Transfer' },
-            ] as const
-          ).map((item) => {
-            const active = mode === item.key;
-            return (
-              <Pressable
-                key={item.key}
-                accessibilityRole="tab"
-                accessibilityState={{ selected: active }}
-                onPress={() => {
-                  hapticTap();
-                  setMode(item.key);
-                }}
-                style={[styles.switchPill, active && styles.switchPillActive]}
-              >
-                <Text style={[styles.switchText, active && styles.switchTextActive]}>
-                  {item.label}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </View>
+        <SegmentedControl
+          value={mode}
+          onChange={setMode}
+          options={[
+            { key: 'expense', label: 'Pengeluaran' },
+            { key: 'income', label: 'Pemasukan' },
+            { key: 'transfer', label: 'Transfer' },
+          ]}
+        />
       </View>
 
       {wallets.length === 0 ? (
@@ -742,16 +725,19 @@ export function TransactionFormScreen() {
                   const displayLabel = key === '-' ? '−' : key;
 
                   return (
-                    <Pressable
+                    <PressableScale
                       key={key}
                       accessibilityRole="button"
                       accessibilityLabel={isDel ? 'Hapus satu karakter' : `Tombol ${displayLabel}`}
+                      scaleTo={0.93}
+                      haptic="selection"
+                      hitSlop={2}
                       onPress={() => handleKeyPress(key)}
-                      style={({ pressed }) => [
+                      style={{ flex: 1 }}
+                      contentStyle={[
                         styles.keyBtn,
                         isOp && styles.keyBtnOperator,
                         isAdd && styles.keyBtnAdd,
-                        pressed && { opacity: 0.78, transform: [{ scale: 0.96 }] },
                       ]}
                     >
                       {isDel ? (
@@ -767,7 +753,7 @@ export function TransactionFormScreen() {
                           {displayLabel}
                         </Text>
                       )}
-                    </Pressable>
+                    </PressableScale>
                   );
                 })}
               </View>

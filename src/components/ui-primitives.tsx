@@ -1,7 +1,6 @@
 import React from 'react';
 import {
   ActivityIndicator,
-  Pressable,
   StyleProp,
   StyleSheet,
   Text,
@@ -9,6 +8,7 @@ import {
   ViewStyle,
 } from 'react-native';
 import { AppIcon, IconBadge, type AppIconName } from '@/components/app-icon';
+import { PressableScale } from '@/components/motion';
 import { colors, radius, shadows, spacing, typography } from '@/theme';
 
 export function WhiteCard({
@@ -45,14 +45,16 @@ export function ScreenHeader({
   return (
     <View style={styles.headerRow}>
       {onBack ? (
-        <Pressable
+        <PressableScale
           accessibilityRole="button"
           accessibilityLabel="Kembali"
+          scaleTo={0.92}
+          hitSlop={8}
           onPress={onBack}
-          style={({ pressed }) => [styles.circleBtn, pressed && styles.pressed]}
+          contentStyle={styles.circleBtn}
         >
           <AppIcon name="arrow_left" size={20} color={colors.charcoalPrimary} />
-        </Pressable>
+        </PressableScale>
       ) : (
         <View style={styles.headerSpacer} />
       )}
@@ -62,18 +64,20 @@ export function ScreenHeader({
       </Text>
 
       {onRightPress && (rightIcon || rightText) ? (
-        <Pressable
+        <PressableScale
           accessibilityRole="button"
           accessibilityLabel={rightLabel ?? rightText ?? 'Aksi'}
+          scaleTo={0.92}
+          hitSlop={8}
           onPress={onRightPress}
-          style={({ pressed }) => [styles.circleBtn, pressed && styles.pressed]}
+          contentStyle={styles.circleBtn}
         >
           {rightIcon ? (
             <AppIcon name={rightIcon} size={20} color={colors.charcoalPrimary} />
           ) : (
             <Text style={styles.rightBtnText}>{rightText}</Text>
           )}
-        </Pressable>
+        </PressableScale>
       ) : (
         <View style={styles.headerSpacer} />
       )}
@@ -112,19 +116,20 @@ export function SolidButton({
   const isDisabled = disabled || loading;
 
   return (
-    <Pressable
+    <PressableScale
       accessibilityRole="button"
       accessibilityLabel={title}
       accessibilityState={{ disabled: isDisabled, busy: loading }}
       disabled={isDisabled}
+      scaleTo={0.968}
+      haptic={variant === 'danger' ? 'medium' : 'light'}
       onPress={onPress}
-      style={({ pressed }) => [
+      style={style}
+      contentStyle={[
         styles.solidButton,
         { backgroundColor: palette.bg },
         variant === 'secondary' && { boxShadow: shadows.card },
         isDisabled && { opacity: 0.45 },
-        pressed && !isDisabled && { opacity: 0.88, transform: [{ scale: 0.99 }] },
-        style,
       ]}
     >
       {loading ? (
@@ -137,7 +142,7 @@ export function SolidButton({
           </Text>
         </View>
       )}
-    </Pressable>
+    </PressableScale>
   );
 }
 

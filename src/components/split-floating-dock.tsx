@@ -1,8 +1,14 @@
-import React from 'react';
-import { Platform, Pressable, StyleSheet, View } from 'react-native';
-import * as Haptics from 'expo-haptics';
+import React, { useEffect, useState } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
+import Animated, {
+  ReduceMotion,
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+} from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppIcon, type AppIconName } from '@/components/app-icon';
+import { EASE_IN_OUT, PressableScale, triggerHaptic } from '@/components/motion';
 import { colors, radius, shadows, spacing } from '@/theme';
 
 export type DockTabKey = 'index' | 'wallets' | 'analytics' | 'plan';
@@ -27,9 +33,9 @@ interface SplitFloatingDockProps {
 }
 
 /**
- * Signature V3.3 Split Floating Dock:
- * - Left: 4-tab Charcoal (#111315) capsule with crisp white squircle pill for active tab
- * - Right: Detached circular Charcoal (#111315) button containing ONLY a plain white '+' icon
+ * Signature V3.3 Split Floating Dock with UI-thread gliding white active pill:
+ * - Left: 4-tab Charcoal (#111315) capsule + smooth sliding white squircle pill
+ * - Right: Detached circular Charcoal (#111315) '+' button with tactile scale + haptic
  */
 export function SplitFloatingDock({
   activeTab,
@@ -39,11 +45,41 @@ export function SplitFloatingDock({
   const insets = useSafeAreaInsets();
   const bottomOffset = Math.max(insets.bottom, spacing.md) + spacing.xs;
 
-  const triggerHaptic = () => {
-    if (Platform.OS !== 'web') {
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+  const [tabLayouts, setTabLayouts] = useState<Record<string, { x: number; width: number }>>({});
+  const pillX = useSharedValue(0);
+  const pillW = useSharedValue(0);
+  const initialized = useSharedValue(false);
+
+  useEffect(() => {
+    const target = tabLayouts[activeTab];
+    if (!target) return;
+    if (!initialized.get()) {
+      pillX.set(target.x);
+      pillW.set(target.width);
+      initialized.set(true);
+      return;
     }
-  };
+    pillX.set(
+      withTiming(target.x, {
+        duration: 220,
+        easing: EASE_IN_OUT,
+        reduceMotion: ReduceMotion.System,
+      })
+    );
+    pillW.set(
+      withTiming(target.width, {
+        duration: 220,
+        easing: EASE_IN_OUT,
+        reduceMotion: ReduceMotion.System,
+      })
+    );
+  }, [activeTab, tabLayouts, pillX, pillW, initialized]);
+
+  const activePillStyle = useAnimatedStyle(() => ({
+    transform: [{ translateX: pillX.get() }],
+    width: pillW.get(),
+    opacity: pillW.get() > 0 ? 1 : 0,
+  }));
 
   return (
     <View
@@ -51,8 +87,9 @@ export function SplitFloatingDock({
       style={[styles.wrapper, { bottom: bottomOffset }]}
     >
       <View style={styles.row}>
-        {/* Left 4-tab Charcoal capsule */}
+        {/* Left 4-tab Charcoal capsule with gliding white active pill */}
         <View style={styles.capsule}>
+          <Animated.View pointerEvents="none" style={[styles.glidingPill, activePillStyle]} />
           {DOCK_TABS.map((tab) => {
             const isActive = tab.key === activeTab;
             return (
@@ -61,15 +98,23 @@ export function SplitFloatingDock({
                 accessibilityRole="tab"
                 accessibilityLabel={tab.label}
                 accessibilityState={{ selected: isActive }}
-                onPress={() => {
-                  triggerHaptic();
-                  onSelectTab(tab.key);
+                onLayout={(e) => {
+                  const { x, width } = e.nativeEvent.layout;
+                  setTabLayouts((prev) => {
+                    const cur = prev[tab.key];
+                    if (cur && Math.abs(cur.x - x) < 0.5 && Math.abs(cur.width - width) < 0.5) {
+                      return prev;
+                    }
+                    return { ...prev, [tab.key]: { x, width } };
+                  });
                 }}
-                style={({ pressed }) => [
-                  styles.tabButton,
-                  isActive && styles.tabButtonActive,
-                  pressed && !isActive && { opacity: 0.7 },
-                ]}
+                onPress={() => {
+                  if (!isActive) {
+                    triggerHaptic('selection');
+                    onSelectTab(tab.key);
+                  }
+                }}
+                style={styles.tabButton}
               >
                 <AppIcon
                   name={tab.icon}
@@ -82,21 +127,17 @@ export function SplitFloatingDock({
           })}
         </View>
 
-        {/* Right detached circular '+' button (no label text per V3.3 design) */}
-        <Pressable
+        {/* Right detached circular '+' button with tactile press scale */}
+        <PressableScale
           accessibilityRole="button"
           accessibilityLabel="Catat transaksi baru"
-          onPress={() => {
-            triggerHaptic();
-            onPressQuickAdd();
-          }}
-          style={({ pressed }) => [
-            styles.addCircle,
-            pressed && { transform: [{ scale: 0.94 }], opacity: 0.92 },
-          ]}
+          scaleTo={0.92}
+          haptic="light"
+          onPress={onPressQuickAdd}
+          contentStyle={styles.addCircle}
         >
           <AppIcon name="plus" size={26} color={colors.textOnSolid} strokeWidth={2.5} />
-        </Pressable>
+        </PressableScale>
       </View>
     </View>
   );
@@ -126,7 +167,16 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    position: 'relative',
     boxShadow: shadows.dock,
+  },
+  glidingPill: {
+    position: 'absolute',
+    top: 8,
+    bottom: 8,
+    left: 0,
+    borderRadius: radius.full,
+    backgroundColor: colors.surfaceWhite,
   },
   tabButton: {
     flex: 1,
@@ -134,9 +184,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.full,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  tabButtonActive: {
-    backgroundColor: colors.surfaceWhite,
+    zIndex: 1,
   },
   addCircle: {
     width: 62,

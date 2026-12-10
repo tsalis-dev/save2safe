@@ -1,6 +1,7 @@
 import React from 'react';
-import { Pressable, StyleProp, StyleSheet, Text, View, ViewStyle } from 'react-native';
+import { StyleProp, StyleSheet, Text, View, ViewStyle } from 'react-native';
 import { AppIcon, type AppIconName } from '@/components/app-icon';
+import { PressableScale } from '@/components/motion';
 import { colors, radius, shadows, spacing } from '@/theme';
 import { formatRupiah } from '@/utils/currency';
 
@@ -109,14 +110,15 @@ export function SafeVaultCard({
   }
 
   return (
-    <Pressable
+    <PressableScale
       accessibilityRole="button"
       accessibilityLabel={`Dompet ${name}, saldo ${balanceText}`}
+      scaleTo={0.968}
+      haptic="light"
       onPress={onPress}
-      style={({ pressed }) => [{ opacity: pressed ? 0.9 : 1, transform: [{ scale: pressed ? 0.985 : 1 }] }]}
     >
       {content}
-    </Pressable>
+    </PressableScale>
   );
 }
 

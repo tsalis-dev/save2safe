@@ -14,6 +14,7 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { AppIcon, IconBadge } from '@/components/app-icon';
+import { AnimatedProgressBar, FadeSlideIn } from '@/components/motion';
 import { EmptyState, ScreenHeader, SolidButton } from '@/components/ui-primitives';
 import type { Category } from '@/db/types';
 import {
@@ -189,6 +190,7 @@ export function BudgetsScreen() {
         }
       >
         {/* Solid Charcoal Total Budget Hero (Screen 10) */}
+        <FadeSlideIn index={0}>
         <View style={styles.heroCard}>
           <View pointerEvents="none" style={styles.heroRing} />
           <View style={styles.heroTopRow}>
@@ -205,18 +207,15 @@ export function BudgetsScreen() {
             terpakai dari {formatRupiah(summary?.totalLimit ?? 0)}
           </Text>
 
-          <View style={styles.heroBarTrack}>
-            <View
-              style={[
-                styles.heroBarFill,
-                {
-                  width: `${Math.min(100, Math.max(totalPct > 0 ? 4 : 0, totalPct))}%`,
-                  backgroundColor: heroBarColor,
-                },
-              ]}
-            />
-          </View>
+          <AnimatedProgressBar
+            percent={Math.min(100, Math.max(totalPct > 0 ? 4 : 0, totalPct))}
+            fillColor={heroBarColor}
+            trackColor="rgba(255, 255, 255, 0.16)"
+            height={10}
+            style={{ marginTop: spacing.sm }}
+          />
         </View>
+        </FadeSlideIn>
 
         {/* 2x2 Budget Cards Grid */}
         {!summary || summary.items.length === 0 ? (
@@ -257,17 +256,12 @@ export function BudgetsScreen() {
                     dari {formatRupiah(item.monthlyLimit, { compact: true })}
                   </Text>
 
-                  <View style={styles.miniBarTrack}>
-                    <View
-                      style={[
-                        styles.miniBarFill,
-                        {
-                          width: `${Math.min(100, Math.max(item.percent > 0 ? 4 : 0, item.percent))}%`,
-                          backgroundColor: statusColor,
-                        },
-                      ]}
-                    />
-                  </View>
+                  <AnimatedProgressBar
+                    percent={Math.min(100, Math.max(item.percent > 0 ? 4 : 0, item.percent))}
+                    fillColor={statusColor}
+                    height={6}
+                    style={{ marginTop: spacing.xs }}
+                  />
 
                   <Text style={[styles.cardStatus, { color: statusColor }]} numberOfLines={1}>
                     {buildStatusCaption(item)}

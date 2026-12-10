@@ -15,6 +15,7 @@ import { useSQLiteContext } from 'expo-sqlite';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { AppIcon, IconBadge, type AppIconName } from '@/components/app-icon';
 import { BrandHeaderLockup } from '@/components/brand-logo';
+import { FadeSlideIn, PressableScale } from '@/components/motion';
 import { SafeVaultCard } from '@/components/safe-vault-card';
 import { TransactionRow } from '@/components/transaction-row';
 import { EmptyState, WhiteCard } from '@/components/ui-primitives';
@@ -194,43 +195,51 @@ export function HomeScreen() {
         <View style={styles.topHeader}>
           <BrandHeaderLockup />
           <View style={styles.headerActions}>
-            <Pressable
+            <PressableScale
               accessibilityRole="button"
               accessibilityLabel="Riwayat transaksi"
+              scaleTo={0.92}
+              hitSlop={6}
               onPress={() => router.push('/transactions')}
-              style={({ pressed }) => [styles.iconCircle, pressed && styles.pressed]}
+              contentStyle={styles.iconCircle}
             >
               <AppIcon name="receipt" size={19} color={colors.charcoalPrimary} />
-            </Pressable>
-            <Pressable
+            </PressableScale>
+            <PressableScale
               accessibilityRole="button"
               accessibilityLabel="Pengaturan dan Backup"
+              scaleTo={0.92}
+              hitSlop={6}
               onPress={() => router.push('/settings')}
-              style={({ pressed }) => [styles.iconCircle, pressed && styles.pressed]}
+              contentStyle={styles.iconCircle}
             >
               <AppIcon name="settings" size={19} color={colors.charcoalPrimary} />
-            </Pressable>
+            </PressableScale>
           </View>
         </View>
 
         {/* Hero Balance & Cashflow Card (Screen 01) */}
+        <FadeSlideIn index={0}>
         <WhiteCard style={styles.heroCard}>
           <View style={styles.heroTopRow}>
             <Text style={styles.heroLabel}>
               Total Saldo Aktif • Siklus {cycleLabel}
             </Text>
-            <Pressable
+            <PressableScale
               accessibilityRole="button"
               accessibilityLabel={hideBalance ? 'Tampilkan saldo' : 'Sembunyikan saldo'}
+              scaleTo={0.9}
+              haptic="selection"
+              hitSlop={8}
               onPress={toggleHideBalance}
-              style={({ pressed }) => [styles.eyeBtn, pressed && styles.pressed]}
+              contentStyle={styles.eyeBtn}
             >
               <AppIcon
                 name={hideBalance ? 'eye_off' : 'eye'}
                 size={18}
                 color={colors.charcoalPrimary}
               />
-            </Pressable>
+            </PressableScale>
           </View>
 
           <View style={styles.heroAmountRow}>
@@ -256,27 +265,30 @@ export function HomeScreen() {
             </View>
           </View>
         </WhiteCard>
+        </FadeSlideIn>
 
         {/* 4 Quick Action Capsules */}
+        <FadeSlideIn index={1}>
         <View style={styles.quickActionsRow}>
           {quickActions.map((qa) => (
-            <Pressable
+            <PressableScale
               key={qa.label}
               accessibilityRole="button"
               accessibilityLabel={qa.label}
+              scaleTo={0.95}
+              haptic="light"
               onPress={qa.onPress}
-              style={({ pressed }) => [
-                styles.quickActionCard,
-                pressed && { opacity: 0.85, transform: [{ scale: 0.97 }] },
-              ]}
+              style={{ flex: 1 }}
+              contentStyle={styles.quickActionCard}
             >
               <AppIcon name={qa.icon} size={19} color={colors.charcoalPrimary} />
               <Text style={styles.quickActionLabel} numberOfLines={1}>
                 {qa.label}
               </Text>
-            </Pressable>
+            </PressableScale>
           ))}
         </View>
+        </FadeSlideIn>
 
         {/* Due Recurring Bill 1-Click Confirmation Banner (Solid Warm Terracotta) */}
         {dueBills.length > 0 ? (
