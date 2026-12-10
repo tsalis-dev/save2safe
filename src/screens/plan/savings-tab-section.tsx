@@ -1,0 +1,766 @@
+import React, { useState } from 'react';
+import {
+  Alert,
+  Modal,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
+import * as Haptics from 'expo-haptics';
+import { useSQLiteContext } from 'expo-sqlite';
+import { AppIcon, IconBadge, type AppIconName } from '@/components/app-icon';
+import { EmptyState, SolidButton, WhiteCard } from '@/components/ui-primitives';
+import type { Wallet } from '@/db/types';
+import {
+  contributeToSavingsGoal,
+  createSavingsGoal,
+  deleteSavingsGoal,
+  updateSavingsGoal,
+  withdrawFromSavingsGoal,
+  type SavingsGoalView,
+} from '@/services/savings-service';
+import {
+  colors,
+  radius,
+  shadows,
+  spacing,
+  typography,
+  WALLET_SOLID_COLORS,
+} from '@/theme';
+import { formatRupiah, parseRupiahInput } from '@/utils/currency';
+import { createId } from '@/utils/id';
+
+const GOAL_ICONS: readonly AppIconName[] = [
+  'safe_shield',
+  'bank',
+  'wallet',
+  'grocery',
+  'transport',
+  'health',
+];
+
+interface SavingsTabSectionProps {
+  totalSaved: number;
+  goals: SavingsGoalView[];
+  wallets: Wallet[];
+  onRefresh: () => Promise<void>;
+  externalCreateTrigger?: number;
+}
+
+export function SavingsTabSection({
+  totalSaved,
+  goals,
+  wallets,
+  onRefresh,
+}: SavingsTabSectionProps) {
+  const db = useSQLiteContext();
+
+  // Create / Edit Goal Modal
+  const [goalModalOpen, setGoalModalOpen] = useState(false);
+  const [editingGoal, setEditingGoal] = useState<SavingsGoalView | null>(null);
+  const [goalName, setGoalName] = useState('');
+  const [targetInput, setTargetInput] = useState('');
+  const [selectedColor, setSelectedColor] = useState<string>(colors.forestEmerald);
+  const [selectedIcon, setSelectedIcon] = useState<AppIconName>('safe_shield');
+  const [linkedWalletId, setLinkedWalletId] = useState<string>('');
+  const [savingGoal, setSavingGoal] = useState(false);
+
+  // Deposit / Withdraw Modal
+  const [actionGoal, setActionGoal] = useState<SavingsGoalView | null>(null);
+  const [actionMode, setActionMode] = useState<'deposit' | 'withdraw'>('deposit');
+  const [actionAmountInput, setActionAmountInput] = useState('');
+  const [actionWalletId, setActionWalletId] = useState<string>('');
+  const [actionNote, setActionNote] = useState('');
+  const [submittingAction, setSubmittingAction] = useState(false);
+
+  const openCreateModal = () => {
+    setEditingGoal(null);
+    setGoalName('');
+    setTargetInput('');
+    setSelectedColor(colors.forestEmerald);
+    setSelectedIcon('safe_shield');
+    setLinkedWalletId('');
+    setGoalModalOpen(true);
+  };
+
+  const openEditModal = (goal: SavingsGoalView) => {
+    setEditingGoal(goal);
+    setGoalName(goal.name);
+    setTargetInput(String(goal.target_amount));
+    setSelectedColor(goal.color);
+    setSelectedIcon((goal.icon as AppIconName) || 'safe_shield');
+    setLinkedWalletId(goal.linked_wallet_id ?? '');
+    setGoalModalOpen(true);
+  };
+
+  const openActionModal = (goal: SavingsGoalView, mode: 'deposit' | 'withdraw') => {
+    setActionGoal(goal);
+    setActionMode(mode);
+    setActionAmountInput('');
+    setActionNote('');
+    const defaultWal =
+      wallets.find((w) => w.id !== goal.linked_wallet_id) ?? wallets[0];
+    setActionWalletId(defaultWal?.id ?? '');
+  };
+
+  const parsedTarget = (() => {
+    try {
+      return parseRupiahInput(targetInput);
+    } catch {
+      return 0;
+    }
+  })();
+
+  const parsedActionAmount = (() => {
+    try {
+      return parseRupiahInput(actionAmountInput);
+    } catch {
+      return 0;
+    }
+  })();
+
+  const handleSaveGoal = async () => {
+    if (!goalName.trim()) {
+      Alert.alert('Nama Target Wajib Diisi', 'Contoh: Dana Darurat Keluarga, Tabungan Kurban.');
+      return;
+    }
+    if (parsedTarget <= 0) {
+      Alert.alert('Nominal Target Wajib Diisi', 'Masukkan nominal target lebih dari Rp 0.');
+      return;
+    }
+
+    setSavingGoal(true);
+    try {
+      if (editingGoal) {
+        await updateSavingsGoal(db, editingGoal.id, {
+          name: goalName.trim(),
+          targetAmount: parsedTarget,
+          color: selectedColor,
+          icon: selectedIcon,
+          linkedWalletId: linkedWalletId || null,
+        });
+      } else {
+        await createSavingsGoal(db, {
+          id: createId('goal'),
+          name: goalName.trim(),
+          targetAmount: parsedTarget,
+          color: selectedColor,
+          icon: selectedIcon,
+          linkedWalletId: linkedWalletId || null,
+        });
+      }
+      setGoalModalOpen(false);
+      await onRefresh();
+    } catch (err) {
+      Alert.alert('Gagal Menyimpan', err instanceof Error ? err.message : 'Terjadi kesalahan.');
+    } finally {
+      setSavingGoal(false);
+    }
+  };
+
+  const handleDeleteGoal = (goal: SavingsGoalView) => {
+    Alert.alert(
+      'Hapus Target Tabungan?',
+      `Hapus target "${goal.name}"? Riwayat transaksi dompet yang sudah tercatat tidak akan terhapus.`,
+      [
+        { text: 'Batal', style: 'cancel' },
+        {
+          text: 'Hapus',
+          style: 'destructive',
+          onPress: async () => {
+            await deleteSavingsGoal(db, goal.id);
+            setGoalModalOpen(false);
+            await onRefresh();
+          },
+        },
+      ]
+    );
+  };
+
+  const handleConfirmAction = async () => {
+    if (!actionGoal) return;
+    if (parsedActionAmount <= 0) {
+      Alert.alert('Nominal Belum Valid', 'Masukkan nominal lebih dari Rp 0.');
+      return;
+    }
+
+    setSubmittingAction(true);
+    try {
+      const nowIso = new Date().toISOString();
+      if (actionMode === 'deposit') {
+        await contributeToSavingsGoal(db, {
+          entryId: createId('se'),
+          transactionId: createId('tx'),
+          goalId: actionGoal.id,
+          amount: parsedActionAmount,
+          sourceWalletId: actionWalletId || null,
+          note: actionNote.trim() || null,
+          entryDate: nowIso,
+        });
+      } else {
+        await withdrawFromSavingsGoal(db, {
+          entryId: createId('se'),
+          transactionId: createId('tx'),
+          goalId: actionGoal.id,
+          amount: parsedActionAmount,
+          destinationWalletId: actionWalletId || null,
+          note: actionNote.trim() || null,
+          entryDate: nowIso,
+        });
+      }
+
+      if (Platform.OS !== 'web') {
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+      }
+      setActionGoal(null);
+      await onRefresh();
+    } catch (err) {
+      Alert.alert('Gagal Memproses', err instanceof Error ? err.message : 'Terjadi kesalahan.');
+    } finally {
+      setSubmittingAction(false);
+    }
+  };
+
+  return (
+    <View style={{ gap: spacing.lg }}>
+      {/* Total Savings Summary White Card (Screen 13) */}
+      <WhiteCard style={styles.totalCard}>
+        <Text style={typography.subtext}>
+          Total Brankas Tabungan ({goals.length} Target)
+        </Text>
+        <Text style={styles.totalAmount}>{formatRupiah(totalSaved)}</Text>
+      </WhiteCard>
+
+      {/* Vault Goal Cards */}
+      {goals.length === 0 ? (
+        <EmptyState
+          icon="safe_shield"
+          iconColor={colors.forestEmerald}
+          title="Belum ada target tabungan"
+          description="Buat target Dana Darurat Keluarga, Kurban, atau Pendidikan Anak untuk memantau progres tabungan Anda."
+          actionLabel="+ Buat Target Pertama"
+          onAction={openCreateModal}
+        />
+      ) : (
+        <View style={{ gap: spacing.md }}>
+          {goals.map((goal) => (
+            <Pressable
+              key={goal.id}
+              accessibilityRole="button"
+              onPress={() => openEditModal(goal)}
+              style={({ pressed }) => [
+                styles.goalCard,
+                { backgroundColor: goal.color },
+                pressed && { opacity: 0.93 },
+              ]}
+            >
+              <View pointerEvents="none" style={styles.goalRing} />
+
+              <View style={styles.goalTopRow}>
+                <IconBadge icon={goal.icon} backgroundColor={colors.glassWhite} size={42} />
+                <View style={{ flex: 1, gap: 2 }}>
+                  <Text style={styles.goalName} numberOfLines={1}>
+                    {goal.name}
+                  </Text>
+                  <Text style={styles.goalSub} numberOfLines={1}>
+                    {goal.is_completed === 1
+                      ? '100% Tercapai! Target Selesai'
+                      : `${goal.percent}% tercapai • Kurang ${formatRupiah(goal.remainingAmount, { compact: true })}`}
+                  </Text>
+                </View>
+              </View>
+
+              <View style={styles.goalMidRow}>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.goalAmount} numberOfLines={1} adjustsFontSizeToFit>
+                    {formatRupiah(goal.current_amount)}
+                  </Text>
+                  <Text style={styles.goalTargetMeta}>
+                    Target {formatRupiah(goal.target_amount)}
+                    {goal.linked_wallet_name ? ` • ${goal.linked_wallet_name}` : ''}
+                  </Text>
+                </View>
+
+                <View style={styles.goalBtnRow}>
+                  {goal.current_amount > 0 ? (
+                    <Pressable
+                      accessibilityRole="button"
+                      onPress={() => openActionModal(goal, 'withdraw')}
+                      style={({ pressed }) => [styles.withdrawPill, pressed && { opacity: 0.8 }]}
+                    >
+                      <Text style={styles.withdrawText}>Tarik</Text>
+                    </Pressable>
+                  ) : null}
+                  <Pressable
+                    accessibilityRole="button"
+                    onPress={() => openActionModal(goal, 'deposit')}
+                    style={({ pressed }) => [styles.depositPill, pressed && { opacity: 0.85 }]}
+                  >
+                    <Text style={styles.depositText}>+ Setor</Text>
+                  </Pressable>
+                </View>
+              </View>
+
+              <View style={styles.barTrack}>
+                <View
+                  style={[
+                    styles.barFill,
+                    { width: `${Math.min(100, Math.max(goal.percent > 0 ? 4 : 0, goal.percent))}%` },
+                  ]}
+                />
+              </View>
+            </Pressable>
+          ))}
+        </View>
+      )}
+
+      <SolidButton
+        title="+ Tambah Target Tabungan"
+        variant="primary"
+        onPress={openCreateModal}
+      />
+
+      {/* Create / Edit Savings Goal Modal */}
+      <Modal
+        visible={goalModalOpen}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setGoalModalOpen(false)}
+      >
+        <Pressable style={styles.modalBackdrop} onPress={() => setGoalModalOpen(false)}>
+          <Pressable style={styles.modalSheet} onPress={() => {}}>
+            <View style={styles.sheetHandle} />
+            <Text style={typography.title}>
+              {editingGoal ? 'Edit Target Tabungan' : 'Target Tabungan Baru'}
+            </Text>
+
+            <TextInput
+              value={goalName}
+              onChangeText={setGoalName}
+              placeholder="Nama target (mis. Dana Darurat Keluarga)"
+              placeholderTextColor={colors.textMuted}
+              style={styles.textInput}
+              maxLength={44}
+            />
+
+            <View style={styles.amountInputRow}>
+              <Text style={styles.rpPrefix}>Rp</Text>
+              <TextInput
+                value={parsedTarget > 0 ? formatRupiah(parsedTarget).replace('Rp ', '') : ''}
+                onChangeText={(raw) => setTargetInput(raw.replace(/[^\d]/g, ''))}
+                keyboardType="number-pad"
+                placeholder="Nominal target (mis. 10.000.000)"
+                placeholderTextColor={colors.textMuted}
+                style={styles.amountInput}
+              />
+            </View>
+
+            <Text style={styles.sheetLabel}>Pilih Warna Brankas</Text>
+            <View style={styles.swatchRow}>
+              {WALLET_SOLID_COLORS.map((c) => {
+                const active = selectedColor === c.hex;
+                return (
+                  <Pressable
+                    key={c.id}
+                    onPress={() => setSelectedColor(c.hex)}
+                    style={[styles.swatch, { backgroundColor: c.hex }]}
+                  >
+                    {active ? <AppIcon name="check" size={16} color={colors.textOnSolid} /> : null}
+                  </Pressable>
+                );
+              })}
+            </View>
+
+            <Text style={styles.sheetLabel}>Pilih Ikon Vektor</Text>
+            <View style={styles.iconRow}>
+              {GOAL_ICONS.map((ico) => {
+                const active = selectedIcon === ico;
+                return (
+                  <Pressable
+                    key={ico}
+                    onPress={() => setSelectedIcon(ico)}
+                    style={[styles.iconChoice, active && { backgroundColor: selectedColor }]}
+                  >
+                    <AppIcon
+                      name={ico}
+                      size={18}
+                      color={active ? colors.textOnSolid : colors.charcoalPrimary}
+                    />
+                  </Pressable>
+                );
+              })}
+            </View>
+
+            {wallets.length > 0 ? (
+              <View style={{ gap: spacing.xs }}>
+                <Text style={styles.sheetLabel}>Hubungkan ke Dompet Tabungan (Opsional)</Text>
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  contentContainerStyle={{ gap: spacing.sm }}
+                >
+                  <Pressable
+                    onPress={() => setLinkedWalletId('')}
+                    style={[styles.chipOption, linkedWalletId === '' && styles.chipOptionActive]}
+                  >
+                    <Text
+                      style={[
+                        styles.chipOptionText,
+                        linkedWalletId === '' && { color: colors.textOnSolid },
+                      ]}
+                    >
+                      Tanpa Dompet Khusus
+                    </Text>
+                  </Pressable>
+                  {wallets.map((w) => {
+                    const active = linkedWalletId === w.id;
+                    return (
+                      <Pressable
+                        key={w.id}
+                        onPress={() => setLinkedWalletId(w.id)}
+                        style={[styles.chipOption, active && styles.chipOptionActive]}
+                      >
+                        <Text style={[styles.chipOptionText, active && { color: colors.textOnSolid }]}>
+                          {w.name}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+                </ScrollView>
+              </View>
+            ) : null}
+
+            <View style={styles.modalActions}>
+              {editingGoal ? (
+                <SolidButton
+                  title="Hapus"
+                  variant="danger"
+                  onPress={() => handleDeleteGoal(editingGoal)}
+                  style={{ flex: 0.85 }}
+                />
+              ) : (
+                <SolidButton
+                  title="Batal"
+                  variant="secondary"
+                  onPress={() => setGoalModalOpen(false)}
+                  style={{ flex: 0.85 }}
+                />
+              )}
+              <SolidButton
+                title="Simpan Target"
+                variant="primary"
+                loading={savingGoal}
+                onPress={handleSaveGoal}
+                style={{ flex: 1.4 }}
+              />
+            </View>
+          </Pressable>
+        </Pressable>
+      </Modal>
+
+      {/* Deposit / Withdraw Modal */}
+      <Modal
+        visible={actionGoal !== null}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setActionGoal(null)}
+      >
+        <Pressable style={styles.modalBackdrop} onPress={() => setActionGoal(null)}>
+          <Pressable style={styles.modalSheet} onPress={() => {}}>
+            <View style={styles.sheetHandle} />
+            <Text style={typography.title}>
+              {actionMode === 'deposit' ? 'Setor ke Tabungan' : 'Tarik dari Tabungan'}
+            </Text>
+            <Text style={typography.subtext}>
+              {actionGoal?.name} • Terkumpul {formatRupiah(actionGoal?.current_amount ?? 0)}
+            </Text>
+
+            <View style={styles.amountInputRow}>
+              <Text style={styles.rpPrefix}>Rp</Text>
+              <TextInput
+                value={
+                  parsedActionAmount > 0
+                    ? formatRupiah(parsedActionAmount).replace('Rp ', '')
+                    : ''
+                }
+                onChangeText={(raw) => setActionAmountInput(raw.replace(/[^\d]/g, ''))}
+                keyboardType="number-pad"
+                placeholder="Masukkan nominal"
+                placeholderTextColor={colors.textMuted}
+                style={styles.amountInput}
+                autoFocus
+              />
+            </View>
+
+            {wallets.length > 0 ? (
+              <View style={{ gap: spacing.xs }}>
+                <Text style={styles.sheetLabel}>
+                  {actionMode === 'deposit' ? 'Ambil Dana dari Dompet' : 'Kembalikan Dana ke Dompet'}
+                </Text>
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  contentContainerStyle={{ gap: spacing.sm }}
+                >
+                  {wallets.map((w) => {
+                    const active = actionWalletId === w.id;
+                    return (
+                      <Pressable
+                        key={w.id}
+                        onPress={() => setActionWalletId(w.id)}
+                        style={[styles.chipOption, active && styles.chipOptionActive]}
+                      >
+                        <Text style={[styles.chipOptionText, active && { color: colors.textOnSolid }]}>
+                          {w.name}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+                  <Pressable
+                    onPress={() => setActionWalletId('')}
+                    style={[styles.chipOption, actionWalletId === '' && styles.chipOptionActive]}
+                  >
+                    <Text
+                      style={[
+                        styles.chipOptionText,
+                        actionWalletId === '' && { color: colors.textOnSolid },
+                      ]}
+                    >
+                      Catat Saja (Tanpa Potong Dompet)
+                    </Text>
+                  </Pressable>
+                </ScrollView>
+              </View>
+            ) : null}
+
+            <TextInput
+              value={actionNote}
+              onChangeText={setActionNote}
+              placeholder="Catatan opsional"
+              placeholderTextColor={colors.textMuted}
+              style={styles.textInput}
+            />
+
+            <View style={styles.modalActions}>
+              <SolidButton
+                title="Batal"
+                variant="secondary"
+                onPress={() => setActionGoal(null)}
+                style={{ flex: 0.9 }}
+              />
+              <SolidButton
+                title={actionMode === 'deposit' ? 'Simpan Setoran' : 'Konfirmasi Tarik'}
+                variant={actionMode === 'deposit' ? 'emerald' : 'primary'}
+                loading={submittingAction}
+                onPress={handleConfirmAction}
+                style={{ flex: 1.4 }}
+              />
+            </View>
+          </Pressable>
+        </Pressable>
+      </Modal>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  totalCard: {
+    gap: 4,
+  },
+  totalAmount: {
+    ...typography.heroAmount,
+    fontSize: 28,
+  },
+  goalCard: {
+    borderRadius: radius.xxl,
+    borderCurve: 'continuous',
+    padding: spacing.lg + 2,
+    gap: spacing.md,
+    overflow: 'hidden',
+    boxShadow: shadows.raised,
+  },
+  goalRing: {
+    position: 'absolute',
+    width: 150,
+    height: 150,
+    borderRadius: radius.full,
+    backgroundColor: colors.vaultRingOuter,
+    top: -42,
+    right: -32,
+  },
+  goalTopRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+  },
+  goalName: {
+    fontSize: 16,
+    fontWeight: '800',
+    color: colors.textOnSolid,
+  },
+  goalSub: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: colors.textOnSolidMuted,
+  },
+  goalMidRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    justifyContent: 'space-between',
+    gap: spacing.sm,
+  },
+  goalAmount: {
+    fontSize: 24,
+    fontWeight: '800',
+    color: colors.textOnSolid,
+    fontVariant: ['tabular-nums'],
+    letterSpacing: -0.4,
+  },
+  goalTargetMeta: {
+    fontSize: 11,
+    fontWeight: '600',
+    color: colors.textOnSolidMuted,
+    marginTop: 2,
+  },
+  goalBtnRow: {
+    flexDirection: 'row',
+    gap: spacing.xs + 2,
+  },
+  depositPill: {
+    backgroundColor: colors.surfaceWhite,
+    borderRadius: radius.full,
+    paddingHorizontal: spacing.md + 2,
+    paddingVertical: spacing.sm + 1,
+  },
+  depositText: {
+    fontSize: 12,
+    fontWeight: '800',
+    color: colors.charcoalPrimary,
+  },
+  withdrawPill: {
+    backgroundColor: colors.glassWhite,
+    borderRadius: radius.full,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm + 1,
+  },
+  withdrawText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: colors.textOnSolid,
+  },
+  barTrack: {
+    height: 8,
+    borderRadius: radius.full,
+    backgroundColor: 'rgba(255, 255, 255, 0.25)',
+    overflow: 'hidden',
+  },
+  barFill: {
+    height: '100%',
+    borderRadius: radius.full,
+    backgroundColor: colors.surfaceWhite,
+  },
+  modalBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(17, 19, 21, 0.45)',
+    justifyContent: 'flex-end',
+  },
+  modalSheet: {
+    backgroundColor: colors.warmAlabaster,
+    borderTopLeftRadius: radius.xxl,
+    borderTopRightRadius: radius.xxl,
+    padding: spacing.xl,
+    gap: spacing.md,
+  },
+  sheetHandle: {
+    width: 40,
+    height: 4,
+    borderRadius: radius.full,
+    backgroundColor: colors.divider,
+    alignSelf: 'center',
+  },
+  sheetLabel: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: colors.textSecondary,
+  },
+  textInput: {
+    backgroundColor: colors.surfaceWhite,
+    borderRadius: radius.lg,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.md,
+    fontSize: 15,
+    fontWeight: '600',
+    color: colors.textPrimary,
+    boxShadow: shadows.card,
+  },
+  amountInputRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    backgroundColor: colors.surfaceWhite,
+    borderRadius: radius.lg,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.sm + 2,
+    boxShadow: shadows.card,
+  },
+  rpPrefix: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: colors.textMuted,
+  },
+  amountInput: {
+    flex: 1,
+    fontSize: 19,
+    fontWeight: '800',
+    color: colors.textPrimary,
+    fontVariant: ['tabular-nums'],
+  },
+  swatchRow: {
+    flexDirection: 'row',
+    gap: spacing.sm,
+  },
+  swatch: {
+    flex: 1,
+    height: 36,
+    borderRadius: radius.sm + 2,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  iconRow: {
+    flexDirection: 'row',
+    gap: spacing.sm,
+  },
+  iconChoice: {
+    width: 42,
+    height: 42,
+    borderRadius: radius.md,
+    backgroundColor: colors.surfaceWhite,
+    alignItems: 'center',
+    justifyContent: 'center',
+    boxShadow: shadows.card,
+  },
+  chipOption: {
+    backgroundColor: colors.surfaceWhite,
+    borderRadius: radius.full,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    boxShadow: shadows.card,
+  },
+  chipOptionActive: {
+    backgroundColor: colors.charcoalPrimary,
+  },
+  chipOptionText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: colors.textPrimary,
+  },
+  modalActions: {
+    flexDirection: 'row',
+    gap: spacing.sm,
+    marginTop: spacing.xs,
+  },
+});

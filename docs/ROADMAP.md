@@ -42,9 +42,9 @@ Dokumen ini adalah checklist utama urutan pengerjaan proyek `save2safe`. Setiap 
 - [x] Layar & logika **Pos Budget Bulanan** per kategori lengkap dengan indikator warna pemakaian (`Aman`, `Waspada`, `Overbudget`).
 - [x] Layar & engine **Tagihan & Transaksi Rutin** (mode default Notifikasi Pengingat Lokal + Konfirmasi 1-klik ubah nominal di Beranda, serta opsi Catat Otomatis).
 
-### Fase 6 — Modul Target Tabungan & Catatan Hutang/Piutang/Cicilan `[PENDING]`
-- [ ] Layar & logika **Target Tabungan & Dana Darurat** (setoran/penarikan terhubung dompet & progress bar).
-- [ ] Layar & logika **Catatan Hutang, Piutang & Cicilan** (pembayaran bertahap terhubung dompet, status lunas, & pengingat jatuh tempo).
+### Fase 6 — Modul Target Tabungan & Catatan Hutang/Piutang/Cicilan `[SELESAI — SIAP FASE 7]`
+- [x] Layar & logika **Target Tabungan & Dana Darurat** (setoran/penarikan terhubung dompet & progress bar).
+- [x] Layar & logika **Catatan Hutang, Piutang & Cicilan** (pembayaran bertahap terhubung dompet, status lunas, & pengingat jatuh tempo).
 
 ### Fase 7 — Backup & Restore `.zip` Penuh (Database + Foto Struk) `[PENDING]`
 - [ ] Implementasi `backup-service` untuk membuat file `.zip` (`save2safe.db` + folder `receipts/` + `manifest.json`) dan membagikan via Share Sheet Android.

@@ -17,6 +17,11 @@ import { useSQLiteContext } from 'expo-sqlite';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { AppIcon, IconBadge } from '@/components/app-icon';
 import { EmptyState, ScreenHeader, SolidButton, WhiteCard } from '@/components/ui-primitives';
+import type { Wallet } from '@/db/types';
+import { DebtsTabSection } from '@/screens/plan/debts-tab-section';
+import { SavingsTabSection } from '@/screens/plan/savings-tab-section';
+import { listDebtsOverview, type DebtsOverview } from '@/services/debt-service';
+import { listActiveWallets } from '@/services/ledger-service';
 import { scheduleRecurringNotification } from '@/services/notification-service';
 import {
   confirmRecurringTemplate,
@@ -26,6 +31,7 @@ import {
   skipRecurringTemplate,
   type RecurringTemplateView,
 } from '@/services/recurring-service';
+import { listSavingsGoals, type SavingsGoalView } from '@/services/savings-service';
 import { colors, DOCK_CLEARANCE, radius, shadows, spacing, typography } from '@/theme';
 import { formatRupiah, parseRupiahInput } from '@/utils/currency';
 import { formatShortDateId, toLocalDateKey } from '@/utils/date-format';
@@ -53,6 +59,17 @@ export function PlanScreen() {
   const [segment, setSegment] = useState<PlanSegment>('recurring');
   const [dueForConfirm, setDueForConfirm] = useState<RecurringTemplateView[]>([]);
   const [upcoming, setUpcoming] = useState<RecurringTemplateView[]>([]);
+  const [wallets, setWallets] = useState<Wallet[]>([]);
+  const [totalSaved, setTotalSaved] = useState(0);
+  const [savingsGoals, setSavingsGoals] = useState<SavingsGoalView[]>([]);
+  const [debtsOverview, setDebtsOverview] = useState<DebtsOverview>({
+    totalPayableRemaining: 0,
+    payableCount: 0,
+    totalReceivableRemaining: 0,
+    receivableCount: 0,
+    ongoingDebts: [],
+    paidDebts: [],
+  });
   const [refreshing, setRefreshing] = useState(false);
 
   // Edit-amount-before-confirm modal state
@@ -63,9 +80,18 @@ export function PlanScreen() {
   const loadData = useCallback(async () => {
     const todayYmd = toLocalDateKey(new Date().toISOString());
     await processAutoRecordRecurring(db, todayYmd, () => createId('tx'));
-    const data = await listRecurringTemplates(db, todayYmd);
-    setDueForConfirm(data.dueForConfirm);
-    setUpcoming(data.upcoming);
+    const [recData, activeWals, savData, debtData] = await Promise.all([
+      listRecurringTemplates(db, todayYmd),
+      listActiveWallets(db),
+      listSavingsGoals(db),
+      listDebtsOverview(db),
+    ]);
+    setDueForConfirm(recData.dueForConfirm);
+    setUpcoming(recData.upcoming);
+    setWallets(activeWals);
+    setTotalSaved(savData.totalSaved);
+    setSavingsGoals(savData.goals);
+    setDebtsOverview(debtData);
   }, [db]);
 
   useFocusEffect(
@@ -141,16 +167,13 @@ export function PlanScreen() {
     <SafeAreaView style={styles.safeArea} edges={['top']}>
       <ScreenHeader
         title="Rencana Keuangan"
-        rightIcon="plus"
-        rightLabel="Tambah jadwal rutin"
+        rightIcon={segment === 'recurring' ? 'plus' : 'grocery'}
+        rightLabel={segment === 'recurring' ? 'Tambah jadwal rutin' : 'Pos Budget Bulanan'}
         onRightPress={() => {
           if (segment === 'recurring') {
             router.push('/recurring/form');
           } else {
-            Alert.alert(
-              'Hadir di Fase 6',
-              'Modul Target Tabungan & Catatan Hutang/Cicilan akan aktif di Fase 6.'
-            );
+            router.push('/budgets');
           }
         }}
       />
@@ -350,18 +373,17 @@ export function PlanScreen() {
             />
           </>
         ) : segment === 'savings' ? (
-          <EmptyState
-            icon="safe_shield"
-            iconColor={colors.forestEmerald}
-            title="Target Tabungan & Dana Darurat"
-            description="Modul brankas tabungan & dana darurat keluarga dengan setoran/penarikan terhubung dompet akan aktif di Fase 6."
+          <SavingsTabSection
+            totalSaved={totalSaved}
+            goals={savingsGoals}
+            wallets={wallets}
+            onRefresh={loadData}
           />
         ) : (
-          <EmptyState
-            icon="debt"
-            iconColor={colors.warmTerracotta}
-            title="Catatan Hutang, Piutang & Cicilan"
-            description="Modul pemantauan hutang, piutang, dan cicilan bertahap terhubung saldo dompet akan aktif di Fase 6."
+          <DebtsTabSection
+            overview={debtsOverview}
+            wallets={wallets}
+            onRefresh={loadData}
           />
         )}
       </ScrollView>

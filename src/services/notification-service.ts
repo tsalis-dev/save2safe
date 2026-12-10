@@ -107,3 +107,76 @@ export async function scheduleRecurringNotification(
     // Ignore local scheduling errors on unsupported emulators
   }
 }
+
+function getDebtNotificationId(debtId: string): string {
+  return `debt_${debtId}`;
+}
+
+export async function cancelDebtDueNotification(debtId: string): Promise<void> {
+  if (Platform.OS === 'web') return;
+  try {
+    await Notifications.cancelScheduledNotificationAsync(getDebtNotificationId(debtId));
+  } catch {
+    // Ignore missing scheduled notification
+  }
+}
+
+export async function scheduleDebtDueNotification(debt: {
+  id: string;
+  kind: 'payable' | 'receivable';
+  person_name: string;
+  title: string;
+  remaining_amount: number;
+  due_date: string | null;
+  status: 'ongoing' | 'paid';
+}): Promise<void> {
+  if (Platform.OS === 'web') return;
+  await cancelDebtDueNotification(debt.id);
+
+  if (debt.status === 'paid' || !debt.due_date || debt.remaining_amount <= 0) {
+    return;
+  }
+
+  const granted = await configureLocalNotifications();
+  if (!granted) return;
+
+  const [y, m, d] = debt.due_date.slice(0, 10).split('-').map(Number);
+  if (!y || !m || !d) return;
+
+  // Schedule reminder H-2 (or H-0 if H-2 already passed) at 08:00 local time
+  let triggerDate = new Date(y, m - 1, d - 2, 8, 0, 0, 0);
+  if (triggerDate.getTime() <= Date.now()) {
+    triggerDate = new Date(y, m - 1, d, 8, 0, 0, 0);
+  }
+  if (triggerDate.getTime() <= Date.now()) {
+    return;
+  }
+
+  const amountLabel = formatRupiah(debt.remaining_amount);
+  const title =
+    debt.kind === 'payable'
+      ? `Pengingat Cicilan: ${debt.title}`
+      : `Pengingat Piutang: ${debt.person_name}`;
+  const body =
+    debt.kind === 'payable'
+      ? `Sisa ${amountLabel} (${debt.person_name}) jatuh tempo ${debt.due_date}.`
+      : `Piutang ${amountLabel} (${debt.title}) jatuh tempo ${debt.due_date}.`;
+
+  try {
+    await Notifications.scheduleNotificationAsync({
+      identifier: getDebtNotificationId(debt.id),
+      content: {
+        title,
+        body,
+        data: { debtId: debt.id, kind: 'debt' },
+      },
+      trigger: {
+        type: Notifications.SchedulableTriggerInputTypes.DATE,
+        date: triggerDate,
+        channelId: Platform.OS === 'android' ? REMINDER_CHANNEL_ID : undefined,
+      },
+    });
+  } catch {
+    // Ignore unsupported platform scheduling errors
+  }
+}

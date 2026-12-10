@@ -40,6 +40,7 @@ export default function RootLayout() {
             <Stack.Screen name="settings" />
             <Stack.Screen name="budgets" />
             <Stack.Screen name="recurring/form" />
+            <Stack.Screen name="debt/[id]" />
           </Stack>
         </SQLiteProvider>
       </SafeAreaProvider>

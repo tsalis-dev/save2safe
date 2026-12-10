@@ -369,3 +369,34 @@
 
 ### Langkah Berikutnya (Next Action)
 - Masuk **Fase 6**: Membangun modul **Target Tabungan & Dana Darurat** (`savings_goals` + `savings_entries` terhubung saldo dompet) dan modul **Catatan Hutang, Piutang & Cicilan** (`debts` + `debt_payments` bertahap terhubung dompet + pengingat jatuh tempo) pada tab **Rencana Keuangan**.
+
+
+---
+
+## [2026-12-10] Sesi 2 (Lanjutan 4) — Modul Target Tabungan & Dana Darurat + Catatan Hutang, Piutang & Cicilan (Fase 6 Selesai)
+
+### Ringkasan Pekerjaan
+1. **Engine Target Tabungan & Hutang/Cicilan Atomik via TDD (`src/services/`)**:
+   - `savings-service.ts` + `.test.ts`: CRUD target tabungan/dana darurat (`savings_goals`), setoran (`contributeToSavingsGoal`) & penarikan (`withdrawFromSavingsGoal`) atomik yang otomatis mencatat mutasi `transfer` (jika terhubung ke dompet tabungan khusus) atau `expense`/`income` pada dompet sumber/tujuan beserta riwayat `savings_entries` dan status `is_completed`.
+   - `debt-service.ts` + `.test.ts`: CRUD catatan Hutang/Cicilan (`payable`) & Piutang (`receivable`) dengan opsi pencatatan dana awal ke dompet, pembayaran bertahap atomik (`recordDebtPayment`) yang memotong/menambah saldo dompet dan otomatis menandai status `paid` saat sisa menjadi `0`, serta pembatalan pembayaran (`deleteDebtPayment`) yang mengembalikan saldo dompet secara atomik.
+   - `notification-service.ts`: Menambahkan penjadwalan pengingat notifikasi lokal jatuh tempo hutang/piutang (H-2 jam 08:00) dan pembatalan otomatis saat lunas/dihapus.
+2. **UI Lengkap Tab Tabungan, Tab Hutang/Cicilan, & Layar Detail Cicilan (`src/screens/`)**:
+   - `src/screens/plan/savings-tab-section.tsx` (Screen 13): Total brankas tabungan, kartu brankas solid berwarna dengan cincin konsentris & progress bar, tombol `+ Setor` & `Tarik` terhubung pemilih dompet, serta modal tambah/edit/hapus target.
+   - `src/screens/plan/debts-tab-section.tsx` (Screen 14): Kartu ringkasan solid Terracotta (`Hutang & Cicilan Saya`) & Emerald (`Piutang`), daftar catatan berjalan dengan progress bar & tombol cepat `Bayar`/`Terima`, bagian `Sudah Lunas`, serta modal tambah catatan baru.
+   - `src/screens/debt-detail-screen.tsx` (`/debt/[id]`, Screen 15): Hero card solid sisa pelunasan & persentase terbayar, strip Charcoal jatuh tempo & status notifikasi lokal, riwayat pembayaran cicilan lengkap dengan aksi `Batalkan` atomik, serta modal pembayaran dengan tombol cepat `Lunasi`.
+
+### Hasil Verifikasi
+- `npm run typecheck` (`tsc --noEmit`): **PASS (0 error)**.
+- `npx @expo/agent-cli typecheck`: **PASS (0 error)**.
+- `npm test` (`jest`): **PASS — 11/11 test suites, 50/50 tests lulus** (termasuk 4 unit test baru di `savings-service.test.ts` & `debt-service.test.ts` pada SQLite asli *in-memory*).
+
+### File Utama yang Dibuat / Diubah
+- `src/services/savings-service.ts`, `src/services/savings-service.test.ts`
+- `src/services/debt-service.ts`, `src/services/debt-service.test.ts`
+- `src/services/notification-service.ts`
+- `src/screens/plan/savings-tab-section.tsx`, `src/screens/plan/debts-tab-section.tsx`, `src/screens/plan-screen.tsx`
+- `src/screens/debt-detail-screen.tsx`, `src/app/debt/[id].tsx`, `src/app/_layout.tsx`
+- `docs/ROADMAP.md`, `README.md`, `docs/PROGRESS_LOG.md`
+
+### Langkah Berikutnya (Next Action)
+- Masuk **Fase 7**: Membangun fitur **Backup & Restore `.zip` Penuh** (`save2safe.db` + seluruh foto struk di `receipts/` + `manifest.json`), membagikan file backup via Share Sheet Android (`expo-sharing`), validasi integritas aman sebelum Restore (`expo-document-picker`), serta **Banner Pengingat Backup Berkala** di Beranda & halaman Pengaturan.
