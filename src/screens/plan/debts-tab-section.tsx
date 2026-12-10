@@ -1,7 +1,6 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Alert,
-  Modal,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -12,7 +11,9 @@ import {
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import { IconBadge } from '@/components/app-icon';
+import { AppIcon, IconBadge } from '@/components/app-icon';
+import { BottomSheetModal } from '@/components/bottom-sheet-modal';
+import { DatePickerModal } from '@/components/date-picker-modal';
 import { AnimatedProgressBar } from '@/components/motion';
 import { EmptyState, SolidButton } from '@/components/ui-primitives';
 import type { DebtKind, Wallet } from '@/db/types';
@@ -26,25 +27,32 @@ import {
 } from '@/theme';
 import { useAppTheme } from '@/theme-context';
 import { formatRupiah, parseRupiahInput } from '@/utils/currency';
-import { formatShortDateId, toLocalDateKey } from '@/utils/date-format';
+import {
+  formatLongDateId,
+  formatShortDateId,
+  toLocalDateKey,
+  toLocalIsoTimestamp,
+} from '@/utils/date-format';
 import { createId } from '@/utils/id';
 
 function buildDuePreset(daysFromNow: number): string {
   const d = new Date();
   d.setDate(d.getDate() + daysFromNow);
-  return toLocalDateKey(d.toISOString());
+  return toLocalDateKey(toLocalIsoTimestamp(d));
 }
 
 interface DebtsTabSectionProps {
   overview: DebtsOverview;
   wallets: Wallet[];
   onRefresh: () => Promise<void>;
+  externalCreateTrigger?: number;
 }
 
 export function DebtsTabSection({
   overview,
   wallets,
   onRefresh,
+  externalCreateTrigger = 0,
 }: DebtsTabSectionProps) {
   const db = useSQLiteContext();
   const router = useRouter();
@@ -58,6 +66,7 @@ export function DebtsTabSection({
   const [title, setTitle] = useState('');
   const [amountInput, setAmountInput] = useState('');
   const [dueDate, setDueDate] = useState<string>('');
+  const [dueDatePickerOpen, setDueDatePickerOpen] = useState(false);
   const [note, setNote] = useState('');
   const [linkInitialWallet, setLinkInitialWallet] = useState(false);
   const [initialWalletId, setInitialWalletId] = useState<string>(wallets[0]?.id ?? '');
@@ -74,6 +83,14 @@ export function DebtsTabSection({
     setInitialWalletId(wallets[0]?.id ?? '');
     setModalOpen(true);
   };
+
+  const prevTrigger = useRef(externalCreateTrigger);
+  useEffect(() => {
+    if (externalCreateTrigger !== prevTrigger.current) {
+      prevTrigger.current = externalCreateTrigger;
+      openCreateModal();
+    }
+  });
 
   const parsedAmount = (() => {
     try {
@@ -105,6 +122,7 @@ export function DebtsTabSection({
         note: note.trim() || null,
         initialWalletId: linkInitialWallet && initialWalletId ? initialWalletId : null,
         initialTransactionId: linkInitialWallet ? createId('tx') : undefined,
+        initialDate: toLocalIsoTimestamp(),
       });
 
       await scheduleDebtDueNotification(created);
@@ -257,167 +275,164 @@ export function DebtsTabSection({
         onPress={openCreateModal}
       />
 
-      {/* Create Debt / Receivable Modal */}
-      <Modal
-        visible={modalOpen}
-        transparent
-        animationType="slide"
-        onRequestClose={() => setModalOpen(false)}
+      {/* Create Debt / Receivable Keyboard-Safe Modal */}
+      <BottomSheetModal
+        visible={modalOpen && !dueDatePickerOpen}
+        onClose={() => setModalOpen(false)}
       >
-        <Pressable style={styles.modalBackdrop} onPress={() => setModalOpen(false)}>
-          <Pressable style={styles.modalSheet} onPress={() => {}}>
-            <View style={styles.sheetHandle} />
-            <Text style={typography.title}>Catat Hutang / Piutang</Text>
+        <Text style={typography.title}>Catat Hutang / Piutang</Text>
 
-            <View style={styles.kindSwitcher}>
-              {(
-                [
-                  { key: 'payable', label: 'Hutang / Cicilan Saya' },
-                  { key: 'receivable', label: 'Piutang (Orang Pinjam)' },
-                ] as const
-              ).map((tab) => {
-                const active = kind === tab.key;
-                return (
-                  <Pressable
-                    key={tab.key}
-                    onPress={() => setKind(tab.key)}
-                    style={[styles.kindPill, active && styles.kindPillActive]}
-                  >
-                    <Text style={[styles.kindText, active && styles.kindTextActive]}>
-                      {tab.label}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </View>
-
-            <TextInput
-              value={personName}
-              onChangeText={setPersonName}
-              placeholder={
-                kind === 'payable'
-                  ? 'Nama pihak/pemberi (mis. Leasing, Kakak)'
-                  : 'Nama peminjam (mis. Mas Andi)'
-              }
-              placeholderTextColor={colors.textMuted}
-              style={styles.textInput}
-            />
-
-            <TextInput
-              value={title}
-              onChangeText={setTitle}
-              placeholder={
-                kind === 'payable'
-                  ? 'Judul (mis. Cicilan Motor, Renovasi)'
-                  : 'Judul (mis. Pinjaman Modal Usaha)'
-              }
-              placeholderTextColor={colors.textMuted}
-              style={styles.textInput}
-            />
-
-            <View style={styles.amountInputRow}>
-              <Text style={styles.rpPrefix}>Rp</Text>
-              <TextInput
-                value={parsedAmount > 0 ? formatRupiah(parsedAmount).replace('Rp ', '') : ''}
-                onChangeText={(raw) => setAmountInput(raw.replace(/[^\d]/g, ''))}
-                keyboardType="number-pad"
-                placeholder="Total nominal"
-                placeholderTextColor={colors.textMuted}
-                style={styles.amountInput}
-              />
-            </View>
-
-            {/* Quick Due Date Presets */}
-            <View style={{ gap: spacing.xs }}>
-              <Text style={styles.sheetLabel}>Jatuh Tempo (Pengingat Lokal Otomatis)</Text>
-              <ScrollView
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                contentContainerStyle={{ gap: spacing.sm }}
+        <View style={styles.kindSwitcher}>
+          {(
+            [
+              { key: 'payable', label: 'Hutang / Cicilan Saya' },
+              { key: 'receivable', label: 'Piutang (Orang Pinjam)' },
+            ] as const
+          ).map((tab) => {
+            const active = kind === tab.key;
+            return (
+              <Pressable
+                key={tab.key}
+                onPress={() => setKind(tab.key)}
+                style={[styles.kindPill, active && styles.kindPillActive]}
               >
-                {[
-                  { label: '7 hari lagi', val: buildDuePreset(7) },
-                  { label: '14 hari lagi', val: buildDuePreset(14) },
-                  { label: '30 hari lagi', val: buildDuePreset(30) },
-                  { label: '90 hari lagi', val: buildDuePreset(90) },
-                  { label: 'Tanpa tenggat', val: '' },
-                ].map((opt) => {
-                  const active = dueDate === opt.val;
-                  return (
-                    <Pressable
-                      key={opt.label}
-                      onPress={() => setDueDate(opt.val)}
-                      style={[styles.chipOption, active && styles.chipOptionActive]}
-                    >
-                      <Text style={[styles.chipOptionText, active && { color: colors.ctaText }]}>
-                        {opt.label}
-                      </Text>
-                    </Pressable>
-                  );
-                })}
-              </ScrollView>
-            </View>
+                <Text style={[styles.kindText, active && styles.kindTextActive]}>
+                  {tab.label}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
 
-            {wallets.length > 0 ? (
-              <View style={styles.toggleRow}>
-                <View style={{ flex: 1 }}>
-                  <Text style={typography.cardTitle}>Catat dana awal ke dompet</Text>
-                  <Text style={typography.subtext}>
-                    {kind === 'payable'
-                      ? 'Aktifkan jika uang pinjaman baru masuk ke dompet sekarang'
-                      : 'Aktifkan jika uang baru dipinjamkan dari dompet sekarang'}
-                  </Text>
-                </View>
-                <Switch
-                  value={linkInitialWallet}
-                  onValueChange={setLinkInitialWallet}
-                  trackColor={{ false: colors.surfaceMuted, true: colors.forestEmerald }}
-                  thumbColor={colors.surfaceWhite}
-                />
-              </View>
-            ) : null}
+        <TextInput
+          value={personName}
+          onChangeText={setPersonName}
+          placeholder={
+            kind === 'payable'
+              ? 'Nama pihak/pemberi (mis. Leasing, Kakak)'
+              : 'Nama peminjam (mis. Mas Andi)'
+          }
+          placeholderTextColor={colors.textMuted}
+          style={styles.textInput}
+        />
 
-            {linkInitialWallet && wallets.length > 0 ? (
-              <ScrollView
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                contentContainerStyle={{ gap: spacing.sm }}
-              >
-                {wallets.map((w) => {
-                  const active = initialWalletId === w.id;
-                  return (
-                    <Pressable
-                      key={w.id}
-                      onPress={() => setInitialWalletId(w.id)}
-                      style={[styles.chipOption, active && styles.chipOptionActive]}
-                    >
-                      <Text style={[styles.chipOptionText, active && { color: colors.ctaText }]}>
-                        {w.name}
-                      </Text>
-                    </Pressable>
-                  );
-                })}
-              </ScrollView>
-            ) : null}
+        <TextInput
+          value={title}
+          onChangeText={setTitle}
+          placeholder={
+            kind === 'payable'
+              ? 'Judul (mis. Cicilan Motor, Renovasi)'
+              : 'Judul (mis. Pinjaman Modal Usaha)'
+          }
+          placeholderTextColor={colors.textMuted}
+          style={styles.textInput}
+        />
 
-            <View style={styles.modalActions}>
-              <SolidButton
-                title="Batal"
-                variant="secondary"
-                onPress={() => setModalOpen(false)}
-                style={{ flex: 0.9 }}
-              />
-              <SolidButton
-                title="Simpan Catatan"
-                variant="primary"
-                loading={saving}
-                onPress={handleCreate}
-                style={{ flex: 1.4 }}
-              />
-            </View>
+        <View style={styles.amountInputRow}>
+          <Text style={styles.rpPrefix}>Rp</Text>
+          <TextInput
+            value={parsedAmount > 0 ? formatRupiah(parsedAmount).replace('Rp ', '') : ''}
+            onChangeText={(raw) => setAmountInput(raw.replace(/[^\d]/g, ''))}
+            keyboardType="number-pad"
+            placeholder="Total nominal"
+            placeholderTextColor={colors.textMuted}
+            style={styles.amountInput}
+          />
+        </View>
+
+        {/* Specific Due Date Picker Row */}
+        <View style={{ gap: spacing.xs }}>
+          <Text style={styles.sheetLabel}>Jatuh Tempo (Pengingat Lokal H-2)</Text>
+          <Pressable
+            onPress={() => setDueDatePickerOpen(true)}
+            style={styles.datePickerRow}
+          >
+            <AppIcon name="calendar" size={17} color={colors.indigoAccent} />
+            <Text style={styles.datePickerText}>
+              {dueDate ? formatLongDateId(dueDate) : 'Tanpa tenggat waktu'}
+            </Text>
+            <AppIcon name="chevron_right" size={16} color={colors.textMuted} />
           </Pressable>
-        </Pressable>
-      </Modal>
+        </View>
+
+        <TextInput
+          value={note}
+          onChangeText={setNote}
+          placeholder="Catatan opsional"
+          placeholderTextColor={colors.textMuted}
+          style={styles.textInput}
+        />
+
+        {wallets.length > 0 ? (
+          <View style={styles.toggleRow}>
+            <View style={{ flex: 1 }}>
+              <Text style={typography.cardTitle}>Catat dana awal ke dompet</Text>
+              <Text style={typography.subtext}>
+                {kind === 'payable'
+                  ? 'Aktifkan jika uang pinjaman baru masuk ke dompet sekarang'
+                  : 'Aktifkan jika uang baru dipinjamkan dari dompet sekarang'}
+              </Text>
+            </View>
+            <Switch
+              value={linkInitialWallet}
+              onValueChange={setLinkInitialWallet}
+              trackColor={{ false: colors.surfaceMuted, true: colors.forestEmerald }}
+              thumbColor={colors.surfaceWhite}
+            />
+          </View>
+        ) : null}
+
+        {linkInitialWallet && wallets.length > 0 ? (
+          <ScrollView
+            horizontal
+            keyboardShouldPersistTaps="handled"
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={{ gap: spacing.sm, paddingVertical: 2 }}
+          >
+            {wallets.map((w) => {
+              const active = initialWalletId === w.id;
+              return (
+                <Pressable
+                  key={w.id}
+                  onPress={() => setInitialWalletId(w.id)}
+                  style={[styles.chipOption, active && styles.chipOptionActive]}
+                >
+                  <Text style={[styles.chipOptionText, active && { color: colors.ctaText }]}>
+                    {w.name}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </ScrollView>
+        ) : null}
+
+        <View style={styles.modalActions}>
+          <SolidButton
+            title="Batal"
+            variant="secondary"
+            onPress={() => setModalOpen(false)}
+            style={{ flex: 0.9 }}
+          />
+          <SolidButton
+            title="Simpan Catatan"
+            variant="primary"
+            loading={saving}
+            onPress={handleCreate}
+            style={{ flex: 1.4 }}
+          />
+        </View>
+      </BottomSheetModal>
+
+      <DatePickerModal
+        visible={dueDatePickerOpen}
+        title="Pilih Tanggal Jatuh Tempo"
+        value={dueDate || null}
+        presetMode="future"
+        allowClear
+        clearLabel="Tanpa Tenggat"
+        onClose={() => setDueDatePickerOpen(false)}
+        onSelect={(ymd) => setDueDate(ymd ?? '')}
+      />
     </View>
   );
 }
@@ -587,6 +602,22 @@ function createStyles(colors: AppThemeColors) {
   },
   chipOptionText: {
     fontSize: 12,
+    fontWeight: '700',
+    color: colors.textPrimary,
+  },
+  datePickerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm + 2,
+    backgroundColor: colors.surfaceWhite,
+    borderRadius: radius.lg,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.md,
+    boxShadow: shadows.card,
+  },
+  datePickerText: {
+    flex: 1,
+    fontSize: 13,
     fontWeight: '700',
     color: colors.textPrimary,
   },

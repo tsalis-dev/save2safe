@@ -1,5 +1,8 @@
 import type { DebtKind, DebtStatus, SqlDatabase } from '@/db/types';
-import { deleteTransaction, recordTransaction } from '@/services/ledger-service';
+import {
+  deleteTransactionInActiveTx,
+  insertTransactionInActiveTx,
+} from '@/services/ledger-service';
 import { assertIntegerRupiah } from '@/utils/currency';
 
 export interface DebtRow {
@@ -118,7 +121,7 @@ export async function createDebt(
 
     if (input.initialWalletId && input.initialTransactionId) {
       // Payable received -> money enters wallet (income); Receivable lent -> money leaves wallet (expense)
-      await recordTransaction(db, {
+      await insertTransactionInActiveTx(db, {
         id: input.initialTransactionId,
         type: input.kind === 'payable' ? 'income' : 'expense',
         amount: totalAmount,
@@ -178,7 +181,7 @@ export async function recordDebtPayment(
         ? `Bayar ${debt.title} (${debt.person_name})`
         : `Terima pelunasan ${debt.title} (${debt.person_name})`;
 
-    await recordTransaction(db, {
+    await insertTransactionInActiveTx(db, {
       id: input.transactionId,
       type: txType,
       amount,
@@ -246,7 +249,7 @@ export async function deleteDebtPayment(
     await db.runAsync('DELETE FROM debt_payments WHERE id = ?', paymentId);
 
     if (payment.transaction_id) {
-      await deleteTransaction(db, payment.transaction_id);
+      await deleteTransactionInActiveTx(db, payment.transaction_id);
     }
 
     await db.runAsync(

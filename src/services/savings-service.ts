@@ -1,5 +1,5 @@
 import type { SqlDatabase } from '@/db/types';
-import { recordTransaction } from '@/services/ledger-service';
+import { insertTransactionInActiveTx } from '@/services/ledger-service';
 import { assertIntegerRupiah } from '@/utils/currency';
 
 export interface SavingsGoalRow {
@@ -247,23 +247,33 @@ export async function contributeToSavingsGoal(
       throw new Error(`Target tabungan tidak ditemukan: ${input.goalId}`);
     }
 
+    // Verify linked wallet still exists and is active (fallback cleanly if archived/removed)
+    let activeLinkedWalletId: string | null = null;
+    if (goal.linked_wallet_id) {
+      const linkedRow = await db.getFirstAsync<{ id: string }>(
+        'SELECT id FROM wallets WHERE id = ? AND is_archived = 0',
+        goal.linked_wallet_id
+      );
+      activeLinkedWalletId = linkedRow?.id ?? null;
+    }
+
     let createdTxId: string | null = null;
     if (input.sourceWalletId) {
-      if (goal.linked_wallet_id && goal.linked_wallet_id !== input.sourceWalletId) {
-        await recordTransaction(db, {
+      if (activeLinkedWalletId && activeLinkedWalletId !== input.sourceWalletId) {
+        await insertTransactionInActiveTx(db, {
           id: input.transactionId,
           type: 'transfer',
           amount,
           walletId: input.sourceWalletId,
-          toWalletId: goal.linked_wallet_id,
+          toWalletId: activeLinkedWalletId,
           note: input.note?.trim() || `Setor tabungan: ${goal.name}`,
           transactionDate: input.entryDate,
           sourceType: 'savings',
           sourceRefId: goal.id,
         });
         createdTxId = input.transactionId;
-      } else if (!goal.linked_wallet_id) {
-        await recordTransaction(db, {
+      } else if (!activeLinkedWalletId) {
+        await insertTransactionInActiveTx(db, {
           id: input.transactionId,
           type: 'expense',
           amount,
@@ -276,6 +286,8 @@ export async function contributeToSavingsGoal(
         });
         createdTxId = input.transactionId;
       }
+      // If activeLinkedWalletId === input.sourceWalletId, funds are already inside the linked
+      // savings wallet; record goal allocation progress without double-counting wallet balance.
     }
 
     const nextAmount = goal.current_amount + amount;
@@ -338,14 +350,24 @@ export async function withdrawFromSavingsGoal(
       throw new Error('Nominal penarikan melebihi saldo tabungan yang terkumpul');
     }
 
+    // Verify linked wallet still exists and is active (fallback cleanly if archived/removed)
+    let activeLinkedWalletId: string | null = null;
+    if (goal.linked_wallet_id) {
+      const linkedRow = await db.getFirstAsync<{ id: string }>(
+        'SELECT id FROM wallets WHERE id = ? AND is_archived = 0',
+        goal.linked_wallet_id
+      );
+      activeLinkedWalletId = linkedRow?.id ?? null;
+    }
+
     let createdTxId: string | null = null;
     if (input.destinationWalletId) {
-      if (goal.linked_wallet_id && goal.linked_wallet_id !== input.destinationWalletId) {
-        await recordTransaction(db, {
+      if (activeLinkedWalletId && activeLinkedWalletId !== input.destinationWalletId) {
+        await insertTransactionInActiveTx(db, {
           id: input.transactionId,
           type: 'transfer',
           amount,
-          walletId: goal.linked_wallet_id,
+          walletId: activeLinkedWalletId,
           toWalletId: input.destinationWalletId,
           note: input.note?.trim() || `Tarik tabungan: ${goal.name}`,
           transactionDate: input.entryDate,
@@ -353,8 +375,8 @@ export async function withdrawFromSavingsGoal(
           sourceRefId: goal.id,
         });
         createdTxId = input.transactionId;
-      } else if (!goal.linked_wallet_id) {
-        await recordTransaction(db, {
+      } else if (!activeLinkedWalletId) {
+        await insertTransactionInActiveTx(db, {
           id: input.transactionId,
           type: 'income',
           amount,

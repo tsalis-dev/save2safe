@@ -527,3 +527,36 @@
 - `README.md` (termasuk tombol **Download APK Android** & seksi **Download & Instalasi** dengan SHA-256)
 - GitHub Release resmi **`v1.0.0`** dengan aset `save2safe-v1.0.0.apk` (`51,14 MB`)
 - `docs/PROGRESS_LOG.md`
+
+
+---
+
+## [2026-12-10] Sesi 4 — Perbaikan Field-Testing `v1.1.0` (5 Laporan User + 5 Bug Tersembunyi Hasil Audit Penuh)
+
+### Ringkasan Perbaikan
+1. **Perbaikan Keyboard di Catat Transaksi Pengeluaran & Pemasukan (`transaction-form-screen.tsx`)**:
+   - Menemukan akar masalah: pada mode Pengeluaran/Pemasukan, keypad kalkulator 4×4 (~315dp) tetap menempel di bawah layar saat `TextInput` Catatan difokuskan sehingga mengimpit `ScrollView` menjadi ~5dp dan membuat Android langsung menutup keyboard.
+   - Solusi: keypad kalkulator otomatis melipat menjadi toolbar ramping (`Selesai Ketik` + `Simpan`) begitu kolom `Catatan` difokuskan / keyboard muncul, **plus** menambahkan tombol alih cepat **`Kalkulator` ↔ `Keyboard HP`** langsung di kartu nominal sehingga pengguna bebas memilih kalkulator bawaan atau keyboard angka HP.
+   - Menambahkan pelindung `try/catch` pada evaluasi kalkulator agar ekspresi seperti `÷ 0` atau hasil minus menampilkan badge peringatan rapi dan tidak crash.
+2. **Perbaikan Modal & Tab Terhalang Keyboard di Seluruh Aplikasi (`use-keyboard-height.ts`, `bottom-sheet-modal.tsx`, `keyboard-safe-view.tsx`, `split-floating-dock.tsx`)**:
+   - Membangun `BottomSheetModal` & `KeyboardSafeView` yang mendeteksi otomatis perilaku Android 7–14 vs Android 15/16 edge-to-edge (mengukur `onLayout` vs `screenHeight`) sehingga seluruh bottom sheet (`Pos Budget`, `Kategori`, `Tabungan`, `Hutang/Cicilan`, `Bayar Cicilan`, `Penyesuaian Saldo`, `Tagihan Rutin`, `Filter Dompet`, `Pengaturan Siklus`) selalu terangkat bersih di atas keyboard dan dapat di-scroll tanpa tumpang tindih.
+   - Menambahkan `android.softwareKeyboardLayoutMode: "resize"` di `app.json`, `keyboardShouldPersistTaps="handled"` di seluruh daftar & form, serta menyembunyikan `SplitFloatingDock` otomatis saat keyboard aktif.
+   - Mencegah tumpukan dua `<Modal>` bersamaan (perbaikan kompatibilitas MIUI/OneUI/iOS) saat membuka pemilih tanggal dari dalam modal form.
+3. **Kalender Pemilih Tanggal Spesifik (`date-picker-modal.tsx`)**:
+   - Membangun kalender interaktif penuh Bahasa Indonesia (grid 7 hari `Sen–Min`, navigasi bulan, lompat langsung ke bulan & tahun apa pun `2020–2036`, serta shortcut cepat `Hari Ini / Kemarin / +7 / +30 / Tanpa Tanggal`).
+   - Dipasang di seluruh alur tanggal: **Catat Transaksi**, **Transfer**, **Jatuh Tempo Hutang/Piutang**, **Pembayaran Cicilan**, **Jadwal Rutin**, serta **Target Tanggal & Tanggal Setor/Tarik Tabungan**.
+4. **Perluasan Pilihan Warna & Ikon Vektor SVG (`theme.ts`, `app-icon.tsx`, `categories-screen.tsx`, `wallet-form-screen.tsx`)**:
+   - Memperluas warna kategori dari 8 menjadi **18 warna solid matte V3.3** (grid 6×3 rapi) dan warna dompet/tabungan dari 6 menjadi **12 warna solid**.
+   - Memperluas katalog ikon kategori dari 14 menjadi **38 ikon vektor SVG custom** (+16 ikon khusus target tabungan), termasuk rumah, air PDAM, pulsa/HP, bensin, kendaraan, pakaian, anak, pendidikan, buku/hobi, hadiah, sedekah, hiburan, langganan, olahraga, liburan, hewan, perawatan, servis, kebersihan, kerja/bisnis, bonus/THR, investasi, dan lainnya.
+   - Menambahkan proteksi agar kategori aktif terakhir tidak bisa diarsipkan.
+5. **Perbaikan Kritis Logika Tabungan & Bug Nested SQLite Transaction (Tabungan, Hutang, & Tagihan Rutin)**:
+   - Menemukan penyebab error saat setor/tarik tabungan dengan dompet berbeda di HP Android asli: **nested `db.withTransactionAsync()`** (`savings-service`, `debt-service`, dan `recurring-service` memanggil `recordTransaction`/`deleteTransaction` yang membuka transaksi kedua di dalam transaksi aktif — real Android `expo-sqlite` melempar `cannot start a transaction within a transaction`).
+   - Memisahkan helper internal `insertTransactionInActiveTx` & `deleteTransactionInActiveTx` di `ledger-service.ts` dan memperketat `test-sqlite-adapter.ts` agar selalu melempar error pada nested transaction persis seperti Android asli.
+   - Memperjelas logika & UI dompet tabungan (transfer otomatis antar dompet berbeda, alokasi internal bila memilih dompet terhubung yang sama, fallback aman jika dompet terhubung diarsipkan, serta kotak info pratinjau alur dana langsung di modal Setor/Tarik).
+6. **Perbaikan Bug Zona Waktu WIB (`UTC+7`) Tengah Malam (`date-format.ts`, `ledger-service.ts`, `budget-service.ts`, `analytics-service.ts`, `wallet-category-service.ts`)**:
+   - Mengganti penyimpanan stempel waktu transaksi baru menjadi format lokal ISO (`toLocalIsoTimestamp`, tanpa pergeseran `-7 jam` UTC) dan memperbarui batas query siklus (`T00:00:00.000` .. `T23:59:59.999Z`) sehingga transaksi pukul 00:00–06:59 WIB tetap masuk tanggal & siklus bulan yang tepat.
+
+### Hasil Verifikasi (`v1.1.0`)
+- `npm run typecheck` (`tsc --noEmit`): **PASS (0 error)**.
+- `npm test` (`jest`): **PASS — 14/14 test suites, 60/60 tests lulus** (termasuk uji ketat non-nested SQLite transaction & unit test baru `date-format.test.ts` + edge case `savings-service.test.ts`).
+- `npx expo export --platform android`: **PASS (`EXPORT_EXIT=0`, 2075 modul, Hermes bytecode `5.2 MB`)**.

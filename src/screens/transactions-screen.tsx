@@ -1,6 +1,5 @@
 import React, { useCallback, useMemo, useState } from 'react';
 import {
-  Modal,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -14,6 +13,7 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { AppIcon, IconBadge } from '@/components/app-icon';
+import { BottomSheetModal } from '@/components/bottom-sheet-modal';
 import { TransactionRow } from '@/components/transaction-row';
 import { EmptyState, ScreenHeader } from '@/components/ui-primitives';
 import type { Wallet } from '@/db/types';
@@ -260,6 +260,7 @@ export function TransactionsScreen() {
         maxToRenderPerBatch={15}
         windowSize={7}
         removeClippedSubviews
+        keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.listContent}
         refreshControl={
@@ -297,71 +298,64 @@ export function TransactionsScreen() {
         }
       />
 
-      {/* Wallet Filter Modal */}
-      <Modal
+      {/* Wallet Filter Keyboard-Safe Modal */}
+      <BottomSheetModal
         visible={walletFilterOpen}
-        transparent
-        animationType="slide"
-        onRequestClose={() => setWalletFilterOpen(false)}
+        onClose={() => setWalletFilterOpen(false)}
       >
-        <Pressable style={styles.modalBackdrop} onPress={() => setWalletFilterOpen(false)}>
-          <Pressable style={styles.modalSheet} onPress={() => {}}>
-            <View style={styles.sheetHandle} />
-            <Text style={typography.title}>Filter Dompet</Text>
+        <Text style={typography.title}>Filter Dompet</Text>
 
+        <Pressable
+          onPress={() => {
+            setSelectedWalletId('');
+            setWalletFilterOpen(false);
+          }}
+          style={[
+            styles.walletOption,
+            selectedWalletId === '' && styles.walletOptionActive,
+          ]}
+        >
+          <IconBadge icon="wallet" backgroundColor={colors.charcoalSoft} size={36} />
+          <Text
+            style={[
+              typography.cardTitle,
+              { flex: 1 },
+              selectedWalletId === '' && { color: colors.ctaText },
+            ]}
+          >
+            Semua Dompet
+          </Text>
+          {selectedWalletId === '' ? (
+            <AppIcon name="check" size={18} color={colors.ctaText} />
+          ) : null}
+        </Pressable>
+
+        {wallets.map((w) => {
+          const active = selectedWalletId === w.id;
+          return (
             <Pressable
+              key={w.id}
               onPress={() => {
-                setSelectedWalletId('');
+                setSelectedWalletId(w.id);
                 setWalletFilterOpen(false);
               }}
-              style={[
-                styles.walletOption,
-                selectedWalletId === '' && styles.walletOptionActive,
-              ]}
+              style={[styles.walletOption, active && styles.walletOptionActive]}
             >
-              <IconBadge icon="wallet" backgroundColor={colors.charcoalSoft} size={36} />
+              <IconBadge icon={w.icon} backgroundColor={w.color} size={36} />
               <Text
                 style={[
                   typography.cardTitle,
                   { flex: 1 },
-                  selectedWalletId === '' && { color: colors.ctaText },
+                  active && { color: colors.ctaText },
                 ]}
               >
-                Semua Dompet
+                {w.name}
               </Text>
-              {selectedWalletId === '' ? (
-                <AppIcon name="check" size={18} color={colors.ctaText} />
-              ) : null}
+              {active ? <AppIcon name="check" size={18} color={colors.ctaText} /> : null}
             </Pressable>
-
-            {wallets.map((w) => {
-              const active = selectedWalletId === w.id;
-              return (
-                <Pressable
-                  key={w.id}
-                  onPress={() => {
-                    setSelectedWalletId(w.id);
-                    setWalletFilterOpen(false);
-                  }}
-                  style={[styles.walletOption, active && styles.walletOptionActive]}
-                >
-                  <IconBadge icon={w.icon} backgroundColor={w.color} size={36} />
-                  <Text
-                    style={[
-                      typography.cardTitle,
-                      { flex: 1 },
-                      active && { color: colors.ctaText },
-                    ]}
-                  >
-                    {w.name}
-                  </Text>
-                  {active ? <AppIcon name="check" size={18} color={colors.ctaText} /> : null}
-                </Pressable>
-              );
-            })}
-          </Pressable>
-        </Pressable>
-      </Modal>
+          );
+        })}
+      </BottomSheetModal>
     </SafeAreaView>
   );
 }

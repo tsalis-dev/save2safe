@@ -9,6 +9,7 @@ import Animated, {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppIcon, type AppIconName } from '@/components/app-icon';
 import { EASE_IN_OUT, PressableScale, triggerHaptic } from '@/components/motion';
+import { useKeyboardHeight } from '@/hooks/use-keyboard-height';
 import { radius, shadows, spacing } from '@/theme';
 import { useAppTheme } from '@/theme-context';
 
@@ -45,6 +46,7 @@ export function SplitFloatingDock({
 }: SplitFloatingDockProps) {
   const { colors } = useAppTheme();
   const insets = useSafeAreaInsets();
+  const { isKeyboardVisible } = useKeyboardHeight();
   const bottomOffset = Math.max(insets.bottom, spacing.md) + spacing.xs;
 
   const [tabLayouts, setTabLayouts] = useState<Record<string, { x: number; width: number }>>({});
@@ -82,6 +84,10 @@ export function SplitFloatingDock({
     width: pillW.get(),
     opacity: pillW.get() > 0 ? 1 : 0,
   }));
+
+  if (isKeyboardVisible) {
+    return null;
+  }
 
   return (
     <View

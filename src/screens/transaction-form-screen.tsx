@@ -1,7 +1,7 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Alert,
-  Modal,
+  Keyboard,
   Platform,
   Pressable,
   ScrollView,
@@ -16,9 +16,13 @@ import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { AppIcon, IconBadge } from '@/components/app-icon';
+import { BottomSheetModal } from '@/components/bottom-sheet-modal';
+import { DatePickerModal } from '@/components/date-picker-modal';
+import { KeyboardSafeView } from '@/components/keyboard-safe-view';
 import { PressableScale, SegmentedControl } from '@/components/motion';
 import { EmptyState, ScreenHeader, SolidButton, WhiteCard } from '@/components/ui-primitives';
 import type { Category, Wallet } from '@/db/types';
+import { useKeyboardHeight } from '@/hooks/use-keyboard-height';
 import {
   listActiveWallets,
   recordTransaction,
@@ -43,10 +47,15 @@ import {
 import { useAppTheme } from '@/theme-context';
 import { evaluateCalculatorExpression } from '@/utils/calculator';
 import { formatRupiah, parseRupiahInput } from '@/utils/currency';
-import { formatDateChipLabel, formatShortDateId } from '@/utils/date-format';
+import {
+  buildLocalIsoForYmd,
+  formatDateChipLabel,
+  toLocalIsoTimestamp,
+} from '@/utils/date-format';
 import { createId } from '@/utils/id';
 
 type EntryMode = 'expense' | 'income' | 'transfer';
+type AmountInputMethod = 'calculator' | 'keyboard';
 
 const OPERATORS = new Set(['+', '-', '×', '÷']);
 
@@ -65,27 +74,12 @@ function formatExpressionDisplay(expr: string): string {
     .trim();
 }
 
-function buildQuickDates(): { label: string; iso: string }[] {
-  const now = new Date();
-  const makeShifted = (daysAgo: number) => {
-    const d = new Date(now);
-    d.setDate(now.getDate() - daysAgo);
-    return d.toISOString();
-  };
-  return [
-    { label: `Hari ini (${formatShortDateId(makeShifted(0))})`, iso: makeShifted(0) },
-    { label: `Kemarin (${formatShortDateId(makeShifted(1))})`, iso: makeShifted(1) },
-    { label: `2 hari lalu (${formatShortDateId(makeShifted(2))})`, iso: makeShifted(2) },
-    { label: `3 hari lalu (${formatShortDateId(makeShifted(3))})`, iso: makeShifted(3) },
-    { label: `1 minggu lalu (${formatShortDateId(makeShifted(7))})`, iso: makeShifted(7) },
-  ];
-}
-
 export function TransactionFormScreen() {
   const db = useSQLiteContext();
   const router = useRouter();
   const { colors, typography } = useAppTheme();
   const styles = useMemo(() => createStyles(colors, typography), [colors, typography]);
+  const { isKeyboardVisible } = useKeyboardHeight();
   const params = useLocalSearchParams<{
     mode?: string;
     walletId?: string;
@@ -100,8 +94,12 @@ export function TransactionFormScreen() {
   const [wallets, setWallets] = useState<Wallet[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
 
-  // Expense / Income calculator state
+  // Expense / Income amount input state (supports BOTH built-in 4x4 calculator & system keyboard)
   const [expression, setExpression] = useState('');
+  const [inputMethod, setInputMethod] = useState<AmountInputMethod>('calculator');
+  const [noteFocused, setNoteFocused] = useState(false);
+  const amountKeyboardInputRef = useRef<React.ComponentRef<typeof TextInput>>(null);
+  const noteInputRef = useRef<React.ComponentRef<typeof TextInput>>(null);
 
   // Transfer amount + admin fee state
   const [transferAmountInput, setTransferAmountInput] = useState('');
@@ -111,7 +109,8 @@ export function TransactionFormScreen() {
   const [walletId, setWalletId] = useState<string>(params.walletId ?? '');
   const [toWalletId, setToWalletId] = useState<string>('');
   const [categoryId, setCategoryId] = useState<string>('');
-  const [transactionDate, setTransactionDate] = useState<string>(() => new Date().toISOString());
+  const [editInitialKind, setEditInitialKind] = useState<EntryMode | null>(null);
+  const [transactionDate, setTransactionDate] = useState<string>(() => toLocalIsoTimestamp());
   const [note, setNote] = useState('');
   const [receiptUri, setReceiptUri] = useState<string | null>(null);
   const [initialReceiptUri, setInitialReceiptUri] = useState<string | null>(null);
@@ -119,8 +118,9 @@ export function TransactionFormScreen() {
 
   // Picker modal states
   const [pickerSheet, setPickerSheet] = useState<
-    null | 'wallet' | 'toWallet' | 'category' | 'date' | 'receipt'
+    null | 'wallet' | 'toWallet' | 'category' | 'receipt'
   >(null);
+  const [datePickerOpen, setDatePickerOpen] = useState(false);
 
   const loadReferenceData = useCallback(async () => {
     const [activeWallets, allCategories] = await Promise.all([
@@ -160,6 +160,7 @@ export function TransactionFormScreen() {
         if (!mounted || !tx) return;
         if (tx.type === 'expense' || tx.type === 'income' || tx.type === 'transfer') {
           setMode(tx.type);
+          setEditInitialKind(tx.type);
         }
         setWalletId(tx.wallet_id);
         setToWalletId(tx.to_wallet_id ?? '');
@@ -186,14 +187,16 @@ export function TransactionFormScreen() {
     [categories, mode]
   );
 
-  // Auto-select first category of matching kind when switching Expense <-> Income
+  // Auto-select first matching category when creating or switching Expense <-> Income
   useEffect(() => {
     if (mode === 'transfer') return;
     if (filteredCategories.length === 0) return;
+    // Preserve an existing archived category while editing unless the user changes mode
+    if (isEditing && editInitialKind === mode && categoryId) return;
     if (!filteredCategories.some((c) => c.id === categoryId)) {
       setCategoryId(filteredCategories[0].id);
     }
-  }, [mode, filteredCategories, categoryId]);
+  }, [mode, filteredCategories, categoryId, isEditing, editInitialKind]);
 
   // Ensure toWalletId != walletId in transfer mode
   useEffect(() => {
@@ -204,11 +207,24 @@ export function TransactionFormScreen() {
     }
   }, [mode, walletId, toWalletId, wallets]);
 
-  const evaluatedCalc = useMemo(() => {
-    if (!expression) return 0;
-    const res = evaluateCalculatorExpression(expression);
-    return res !== null && res >= 0 ? res : 0;
+  // Safe calculator evaluation (never throws inside render, e.g. on "÷ 0")
+  const calcState = useMemo<{ value: number; error: string | null }>(() => {
+    if (!expression) return { value: 0, error: null };
+    try {
+      const res = evaluateCalculatorExpression(expression);
+      if (res < 0) {
+        return { value: 0, error: 'Hasil kalkulator minus' };
+      }
+      return { value: res, error: null };
+    } catch (err) {
+      return {
+        value: 0,
+        error: err instanceof Error ? err.message : 'Ekspresi tidak valid',
+      };
+    }
   }, [expression]);
+
+  const evaluatedCalc = calcState.value;
 
   const hasOperatorInExpr = useMemo(
     () => /[+\-×÷*/]/.test(expression),
@@ -217,7 +233,10 @@ export function TransactionFormScreen() {
 
   const selectedWallet = wallets.find((w) => w.id === walletId) ?? null;
   const selectedToWallet = wallets.find((w) => w.id === toWalletId) ?? null;
-  const selectedCategory = filteredCategories.find((c) => c.id === categoryId) ?? null;
+  const selectedCategory =
+    filteredCategories.find((c) => c.id === categoryId) ??
+    categories.find((c) => c.id === categoryId) ??
+    null;
 
   const parsedTransferAmount = (() => {
     try {
@@ -239,6 +258,26 @@ export function TransactionFormScreen() {
     if (Platform.OS !== 'web') {
       Haptics.selectionAsync().catch(() => {});
     }
+  };
+
+  const switchToKeyboardMode = () => {
+    hapticTap();
+    // Collapse any arithmetic expression down to its integer result for clean numeric typing
+    if (hasOperatorInExpr && evaluatedCalc > 0) {
+      setExpression(String(evaluatedCalc));
+    }
+    setInputMethod('keyboard');
+    setNoteFocused(false);
+    setTimeout(() => {
+      amountKeyboardInputRef.current?.focus();
+    }, 80);
+  };
+
+  const switchToCalculatorMode = () => {
+    hapticTap();
+    Keyboard.dismiss();
+    setNoteFocused(false);
+    setInputMethod('calculator');
   };
 
   const handleKeyPress = (key: string) => {
@@ -268,7 +307,6 @@ export function TransactionFormScreen() {
       });
       return;
     }
-    // Digit 0-9
     setExpression((prev) => {
       if (prev.length >= 24) return prev;
       if (prev === '0') return key;
@@ -285,7 +323,6 @@ export function TransactionFormScreen() {
           : await pickReceiptFromGallery();
       if (!saved) return;
 
-      // Clean up a previously newly-picked unsaved receipt before replacing
       if (receiptUri && receiptUri !== initialReceiptUri) {
         deleteReceiptFile(receiptUri);
       }
@@ -315,8 +352,14 @@ export function TransactionFormScreen() {
   };
 
   const handleSave = async () => {
+    Keyboard.dismiss();
     if (!walletId) {
       Alert.alert('Pilih Dompet', 'Tambahkan atau pilih dompet terlebih dahulu.');
+      return;
+    }
+
+    if (mode !== 'transfer' && calcState.error) {
+      Alert.alert('Periksa Nominal', calcState.error);
       return;
     }
 
@@ -351,7 +394,6 @@ export function TransactionFormScreen() {
           receiptUri,
           transactionDate,
         });
-        // If receipt was replaced or removed during edit, delete the old file cleanly
         if (initialReceiptUri && initialReceiptUri !== receiptUri) {
           deleteReceiptFile(initialReceiptUri);
         }
@@ -382,7 +424,7 @@ export function TransactionFormScreen() {
   };
 
   const handleClose = () => {
-    // Prevent orphaned newly-picked receipt if user cancels before saving
+    Keyboard.dismiss();
     if (receiptUri && receiptUri !== initialReceiptUri) {
       deleteReceiptFile(receiptUri);
     }
@@ -397,7 +439,9 @@ export function TransactionFormScreen() {
         ? 'Simpan Pemasukan'
         : 'Konfirmasi Transfer';
 
-  const quickDates = useMemo(() => buildQuickDates(), []);
+  // Hide the built-in 4x4 keypad whenever the system keyboard is active or user is typing note/amount
+  const showBuiltInKeypad =
+    inputMethod === 'calculator' && !noteFocused && !isKeyboardVisible;
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
@@ -411,7 +455,7 @@ export function TransactionFormScreen() {
         }
         onBack={handleClose}
         rightText={mode !== 'transfer' ? 'C' : undefined}
-        rightLabel="Bersihkan kalkulator"
+        rightLabel="Bersihkan nominal"
         onRightPress={mode !== 'transfer' ? () => setExpression('') : undefined}
       />
 
@@ -419,7 +463,11 @@ export function TransactionFormScreen() {
       <View style={styles.switcherWrap}>
         <SegmentedControl
           value={mode}
-          onChange={setMode}
+          onChange={(next) => {
+            Keyboard.dismiss();
+            setNoteFocused(false);
+            setMode(next);
+          }}
           options={[
             { key: 'expense', label: 'Pengeluaran' },
             { key: 'income', label: 'Pemasukan' },
@@ -441,205 +489,290 @@ export function TransactionFormScreen() {
         </View>
       ) : mode === 'transfer' ? (
         /* ================= TRANSFER ANTAR-DOMPET MODE (SCREEN 07) ================= */
-        <ScrollView
-          contentContainerStyle={styles.transferScroll}
-          keyboardShouldPersistTaps="handled"
-          showsVerticalScrollIndicator={false}
-        >
-          {wallets.length < 2 ? (
-            <EmptyState
-              icon="transfer"
-              iconColor={colors.oceanBlue}
-              title="Butuh minimal 2 dompet"
-              description="Tambahkan dompet kedua untuk memindahkan saldo antar-dompet."
-              actionLabel="+ Tambah Dompet Kedua"
-              onAction={() => router.push('/wallet/form')}
-            />
-          ) : (
-            <>
-              {/* Wallet Pair with Swap Button */}
-              <View style={styles.walletPairWrap}>
-                <Pressable
-                  onPress={() => setPickerSheet('wallet')}
-                  style={styles.transferWalletCard}
-                >
-                  <IconBadge
-                    icon={selectedWallet?.icon ?? 'bank'}
-                    backgroundColor={selectedWallet?.color ?? colors.oceanBlue}
-                    size={42}
-                  />
-                  <View style={{ flex: 1 }}>
-                    <Text style={typography.caption}>Dari Dompet</Text>
-                    <Text style={typography.cardTitle} numberOfLines={1}>
-                      {selectedWallet?.name ?? 'Pilih Dompet'}
-                    </Text>
-                  </View>
-                  <Text style={styles.walletSmallBal}>
-                    {formatRupiah(selectedWallet?.balance ?? 0)}
-                  </Text>
-                </Pressable>
-
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel="Tukar dompet asal dan tujuan"
-                  onPress={handleSwapWallets}
-                  style={({ pressed }) => [
-                    styles.swapCircle,
-                    pressed && { transform: [{ scale: 0.92 }] },
-                  ]}
-                >
-                  <AppIcon name="swap_vertical" size={18} color={colors.textOnSolid} />
-                </Pressable>
-
-                <Pressable
-                  onPress={() => setPickerSheet('toWallet')}
-                  style={styles.transferWalletCard}
-                >
-                  <IconBadge
-                    icon={selectedToWallet?.icon ?? 'wallet'}
-                    backgroundColor={selectedToWallet?.color ?? colors.indigoAccent}
-                    size={42}
-                  />
-                  <View style={{ flex: 1 }}>
-                    <Text style={typography.caption}>Ke Dompet Tujuan</Text>
-                    <Text style={typography.cardTitle} numberOfLines={1}>
-                      {selectedToWallet?.name ?? 'Pilih Dompet'}
-                    </Text>
-                  </View>
-                  <Text style={styles.walletSmallBal}>
-                    {formatRupiah(selectedToWallet?.balance ?? 0)}
-                  </Text>
-                </Pressable>
-              </View>
-
-              {/* Nominal Transfer & Optional Admin Fee Card */}
-              <WhiteCard style={{ gap: spacing.md }}>
-                <View style={{ gap: spacing.xs }}>
-                  <Text style={typography.subtext}>Nominal Transfer</Text>
-                  <View style={styles.inlineAmountRow}>
-                    <Text style={styles.transferRp}>Rp</Text>
-                    <TextInput
-                      value={
-                        parsedTransferAmount > 0
-                          ? formatRupiah(parsedTransferAmount).replace('Rp ', '')
-                          : ''
-                      }
-                      onChangeText={(raw) => setTransferAmountInput(raw.replace(/[^\d]/g, ''))}
-                      keyboardType="number-pad"
-                      placeholder="0"
-                      placeholderTextColor={colors.textMuted}
-                      style={styles.transferAmountInput}
-                    />
-                  </View>
-                </View>
-
-                <View style={styles.dividerLine} />
-
-                <View style={styles.feeRow}>
-                  <Text style={typography.body}>Biaya Admin (Opsional)</Text>
-                  <View style={styles.feePill}>
-                    <Text style={styles.feeRp}>Rp</Text>
-                    <TextInput
-                      value={
-                        parsedTransferFee > 0
-                          ? formatRupiah(parsedTransferFee).replace('Rp ', '')
-                          : ''
-                      }
-                      onChangeText={(raw) => setTransferFeeInput(raw.replace(/[^\d]/g, ''))}
-                      keyboardType="number-pad"
-                      placeholder="0"
-                      placeholderTextColor={colors.textMuted}
-                      style={styles.feeInput}
-                    />
-                  </View>
-                </View>
-              </WhiteCard>
-
-              {/* Solid Cobalt Info Banner (No outline, pure solid V3.3) */}
-              <View style={styles.transferInfoBanner}>
-                <AppIcon name="info" size={18} color={colors.textOnSolid} />
-                <Text style={styles.transferInfoText}>
-                  Transfer tidak dihitung sebagai pengeluaran bulanan.
-                  {parsedTransferFee > 0
-                    ? ` Hanya biaya admin ${formatRupiah(parsedTransferFee)} yang masuk catatan biaya.`
-                    : ' Jika ada biaya admin bank, nilainya akan dicatat sebagai biaya.'}
-                </Text>
-              </View>
-
-              {/* Date + Receipt chips */}
-              <View style={styles.chipsRow}>
-                <Pressable
-                  onPress={() => setPickerSheet('date')}
-                  style={styles.chip}
-                >
-                  <AppIcon name="calendar" size={16} color={colors.textPrimary} />
-                  <Text style={styles.chipText} numberOfLines={1}>
-                    {formatDateChipLabel(transactionDate)}
-                  </Text>
-                </Pressable>
-                <Pressable
-                  onPress={() => setPickerSheet('receipt')}
-                  style={[styles.chip, receiptUri ? styles.chipReceiptActive : null]}
-                >
-                  <AppIcon
-                    name="camera"
-                    size={16}
-                    color={receiptUri ? colors.textOnSolid : colors.textPrimary}
-                  />
-                  <Text
-                    style={[styles.chipText, receiptUri ? { color: colors.textOnSolid } : null]}
-                    numberOfLines={1}
-                  >
-                    {receiptUri ? 'Foto Struk (1)' : 'Foto Struk'}
-                  </Text>
-                </Pressable>
-              </View>
-
-              {/* Note */}
-              <TextInput
-                value={note}
-                onChangeText={setNote}
-                placeholder="Catatan transfer (opsional)"
-                placeholderTextColor={colors.textMuted}
-                style={styles.noteInput}
-              />
-
-              <SolidButton
-                title={ctaTitle}
-                variant="primary"
-                loading={saving}
-                onPress={handleSave}
-              />
-            </>
-          )}
-        </ScrollView>
-      ) : (
-        /* ================= EXPENSE / INCOME + CALCULATOR MODE (SCREEN 06) ================= */
-        <View style={styles.calcContainer}>
+        <KeyboardSafeView>
           <ScrollView
+            contentContainerStyle={styles.transferScroll}
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={false}
+          >
+            {wallets.length < 2 ? (
+              <EmptyState
+                icon="transfer"
+                iconColor={colors.oceanBlue}
+                title="Butuh minimal 2 dompet"
+                description="Tambahkan dompet kedua untuk memindahkan saldo antar-dompet."
+                actionLabel="+ Tambah Dompet Kedua"
+                onAction={() => router.push('/wallet/form')}
+              />
+            ) : (
+              <>
+                {/* Wallet Pair with Swap Button */}
+                <View style={styles.walletPairWrap}>
+                  <Pressable
+                    onPress={() => {
+                      Keyboard.dismiss();
+                      setPickerSheet('wallet');
+                    }}
+                    style={styles.transferWalletCard}
+                  >
+                    <IconBadge
+                      icon={selectedWallet?.icon ?? 'bank'}
+                      backgroundColor={selectedWallet?.color ?? colors.oceanBlue}
+                      size={42}
+                    />
+                    <View style={{ flex: 1 }}>
+                      <Text style={typography.caption}>Dari Dompet</Text>
+                      <Text style={typography.cardTitle} numberOfLines={1}>
+                        {selectedWallet?.name ?? 'Pilih Dompet'}
+                      </Text>
+                    </View>
+                    <Text style={styles.walletSmallBal}>
+                      {formatRupiah(selectedWallet?.balance ?? 0)}
+                    </Text>
+                  </Pressable>
+
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel="Tukar dompet asal dan tujuan"
+                    onPress={handleSwapWallets}
+                    style={({ pressed }) => [
+                      styles.swapCircle,
+                      pressed && { transform: [{ scale: 0.92 }] },
+                    ]}
+                  >
+                    <AppIcon name="swap_vertical" size={18} color={colors.textOnSolid} />
+                  </Pressable>
+
+                  <Pressable
+                    onPress={() => {
+                      Keyboard.dismiss();
+                      setPickerSheet('toWallet');
+                    }}
+                    style={styles.transferWalletCard}
+                  >
+                    <IconBadge
+                      icon={selectedToWallet?.icon ?? 'wallet'}
+                      backgroundColor={selectedToWallet?.color ?? colors.indigoAccent}
+                      size={42}
+                    />
+                    <View style={{ flex: 1 }}>
+                      <Text style={typography.caption}>Ke Dompet Tujuan</Text>
+                      <Text style={typography.cardTitle} numberOfLines={1}>
+                        {selectedToWallet?.name ?? 'Pilih Dompet'}
+                      </Text>
+                    </View>
+                    <Text style={styles.walletSmallBal}>
+                      {formatRupiah(selectedToWallet?.balance ?? 0)}
+                    </Text>
+                  </Pressable>
+                </View>
+
+                {/* Nominal Transfer & Optional Admin Fee Card */}
+                <WhiteCard style={{ gap: spacing.md }}>
+                  <View style={{ gap: spacing.xs }}>
+                    <Text style={typography.subtext}>Nominal Transfer</Text>
+                    <View style={styles.inlineAmountRow}>
+                      <Text style={styles.transferRp}>Rp</Text>
+                      <TextInput
+                        value={
+                          parsedTransferAmount > 0
+                            ? formatRupiah(parsedTransferAmount).replace('Rp ', '')
+                            : ''
+                        }
+                        onChangeText={(raw) => setTransferAmountInput(raw.replace(/[^\d]/g, ''))}
+                        keyboardType="number-pad"
+                        placeholder="0"
+                        placeholderTextColor={colors.textMuted}
+                        style={styles.transferAmountInput}
+                      />
+                    </View>
+                  </View>
+
+                  <View style={styles.dividerLine} />
+
+                  <View style={styles.feeRow}>
+                    <Text style={typography.body}>Biaya Admin (Opsional)</Text>
+                    <View style={styles.feePill}>
+                      <Text style={styles.feeRp}>Rp</Text>
+                      <TextInput
+                        value={
+                          parsedTransferFee > 0
+                            ? formatRupiah(parsedTransferFee).replace('Rp ', '')
+                            : ''
+                        }
+                        onChangeText={(raw) => setTransferFeeInput(raw.replace(/[^\d]/g, ''))}
+                        keyboardType="number-pad"
+                        placeholder="0"
+                        placeholderTextColor={colors.textMuted}
+                        style={styles.feeInput}
+                      />
+                    </View>
+                  </View>
+                </WhiteCard>
+
+                {/* Solid Cobalt Info Banner */}
+                <View style={styles.transferInfoBanner}>
+                  <AppIcon name="info" size={18} color={colors.textOnSolid} />
+                  <Text style={styles.transferInfoText}>
+                    Transfer tidak dihitung sebagai pengeluaran bulanan.
+                    {parsedTransferFee > 0
+                      ? ` Hanya biaya admin ${formatRupiah(parsedTransferFee)} yang masuk catatan biaya.`
+                      : ' Jika ada biaya admin bank, nilainya akan dicatat sebagai biaya.'}
+                  </Text>
+                </View>
+
+                {/* Date + Receipt chips */}
+                <View style={styles.chipsRow}>
+                  <Pressable
+                    onPress={() => {
+                      Keyboard.dismiss();
+                      setDatePickerOpen(true);
+                    }}
+                    style={styles.chip}
+                  >
+                    <AppIcon name="calendar" size={16} color={colors.textPrimary} />
+                    <Text style={styles.chipText} numberOfLines={1}>
+                      {formatDateChipLabel(transactionDate)}
+                    </Text>
+                  </Pressable>
+                  <Pressable
+                    onPress={() => {
+                      Keyboard.dismiss();
+                      setPickerSheet('receipt');
+                    }}
+                    style={[styles.chip, receiptUri ? styles.chipReceiptActive : null]}
+                  >
+                    <AppIcon
+                      name="camera"
+                      size={16}
+                      color={receiptUri ? colors.textOnSolid : colors.textPrimary}
+                    />
+                    <Text
+                      style={[styles.chipText, receiptUri ? { color: colors.textOnSolid } : null]}
+                      numberOfLines={1}
+                    >
+                      {receiptUri ? 'Foto Struk (1)' : 'Foto Struk'}
+                    </Text>
+                  </Pressable>
+                </View>
+
+                {/* Note */}
+                <TextInput
+                  value={note}
+                  onChangeText={setNote}
+                  placeholder="Catatan transfer (opsional)"
+                  placeholderTextColor={colors.textMuted}
+                  style={styles.noteInput}
+                />
+
+                <SolidButton
+                  title={ctaTitle}
+                  variant="primary"
+                  loading={saving}
+                  onPress={handleSave}
+                />
+              </>
+            )}
+          </ScrollView>
+        </KeyboardSafeView>
+      ) : (
+        /* ================= EXPENSE / INCOME + CALCULATOR / KEYBOARD MODE (SCREEN 06) ================= */
+        <KeyboardSafeView style={styles.calcContainer}>
+          <ScrollView
+            style={{ flex: 1 }}
             contentContainerStyle={styles.calcTopScroll}
             keyboardShouldPersistTaps="handled"
             showsVerticalScrollIndicator={false}
           >
-            {/* Calculator Display Card */}
+            {/* Amount Card: supports BOTH built-in 4x4 calculator & native system keyboard */}
             <WhiteCard style={styles.calcDisplayCard}>
-              {hasOperatorInExpr ? (
+              <View style={styles.calcCardHeader}>
+                <Text style={typography.caption}>
+                  {inputMethod === 'keyboard' ? 'Mode Keyboard HP' : 'Mode Kalkulator'}
+                </Text>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={
+                    inputMethod === 'keyboard'
+                      ? 'Beralih ke kalkulator bawaan'
+                      : 'Ketik nominal dengan keyboard HP'
+                  }
+                  onPress={
+                    inputMethod === 'keyboard'
+                      ? switchToCalculatorMode
+                      : switchToKeyboardMode
+                  }
+                  style={styles.inputModePill}
+                >
+                  <AppIcon
+                    name={inputMethod === 'keyboard' ? 'calculator' : 'keyboard'}
+                    size={14}
+                    color={colors.textPrimary}
+                  />
+                  <Text style={styles.inputModePillText}>
+                    {inputMethod === 'keyboard' ? 'Kalkulator' : 'Keyboard HP'}
+                  </Text>
+                </Pressable>
+              </View>
+
+              {calcState.error ? (
+                <View style={[styles.exprPill, { backgroundColor: colors.coralRose }]}>
+                  <Text style={styles.exprPillText} numberOfLines={1}>
+                    {calcState.error}
+                  </Text>
+                </View>
+              ) : hasOperatorInExpr && inputMethod === 'calculator' ? (
                 <View style={styles.exprPill}>
                   <Text style={styles.exprPillText} numberOfLines={1}>
                     {formatExpressionDisplay(expression)}
                   </Text>
                 </View>
               ) : null}
-              <View style={styles.amountDisplayRow}>
-                <Text style={styles.displayRp}>Rp</Text>
-                <Text
-                  style={styles.displayValue}
-                  numberOfLines={1}
-                  adjustsFontSizeToFit
+
+              {inputMethod === 'keyboard' ? (
+                <View style={styles.amountInputRow}>
+                  <Text style={styles.displayRp}>Rp</Text>
+                  <TextInput
+                    ref={amountKeyboardInputRef}
+                    value={
+                      evaluatedCalc > 0
+                        ? formatRupiah(evaluatedCalc).replace('Rp ', '')
+                        : ''
+                    }
+                    onChangeText={(raw) => {
+                      const digits = raw.replace(/[^\d]/g, '').slice(0, 14);
+                      setExpression(digits);
+                    }}
+                    keyboardType="number-pad"
+                    returnKeyType="next"
+                    onSubmitEditing={() => noteInputRef.current?.focus()}
+                    placeholder="0"
+                    placeholderTextColor={colors.textMuted}
+                    style={styles.keyboardAmountInput}
+                  />
+                </View>
+              ) : (
+                <Pressable
+                  onPress={() => {
+                    if (noteFocused || isKeyboardVisible) {
+                      Keyboard.dismiss();
+                      setNoteFocused(false);
+                    } else {
+                      switchToKeyboardMode();
+                    }
+                  }}
+                  style={styles.amountDisplayRow}
                 >
-                  {formatRupiah(evaluatedCalc).replace('Rp ', '')}
-                </Text>
-              </View>
+                  <Text style={styles.displayRp}>Rp</Text>
+                  <Text
+                    style={styles.displayValue}
+                    numberOfLines={1}
+                    adjustsFontSizeToFit
+                  >
+                    {formatRupiah(evaluatedCalc).replace('Rp ', '')}
+                  </Text>
+                </Pressable>
+              )}
             </WhiteCard>
 
             {/* 2x2 Quick Selector Chips */}
@@ -647,7 +780,11 @@ export function TransactionFormScreen() {
               <View style={styles.chipsRow}>
                 <Pressable
                   accessibilityRole="button"
-                  onPress={() => setPickerSheet('wallet')}
+                  onPress={() => {
+                    Keyboard.dismiss();
+                    setNoteFocused(false);
+                    setPickerSheet('wallet');
+                  }}
                   style={styles.chip}
                 >
                   <AppIcon
@@ -662,7 +799,11 @@ export function TransactionFormScreen() {
 
                 <Pressable
                   accessibilityRole="button"
-                  onPress={() => setPickerSheet('category')}
+                  onPress={() => {
+                    Keyboard.dismiss();
+                    setNoteFocused(false);
+                    setPickerSheet('category');
+                  }}
                   style={styles.chip}
                 >
                   <AppIcon
@@ -679,7 +820,11 @@ export function TransactionFormScreen() {
               <View style={styles.chipsRow}>
                 <Pressable
                   accessibilityRole="button"
-                  onPress={() => setPickerSheet('date')}
+                  onPress={() => {
+                    Keyboard.dismiss();
+                    setNoteFocused(false);
+                    setDatePickerOpen(true);
+                  }}
                   style={styles.chip}
                 >
                   <AppIcon name="calendar" size={16} color={colors.textPrimary} />
@@ -690,7 +835,11 @@ export function TransactionFormScreen() {
 
                 <Pressable
                   accessibilityRole="button"
-                  onPress={() => setPickerSheet('receipt')}
+                  onPress={() => {
+                    Keyboard.dismiss();
+                    setNoteFocused(false);
+                    setPickerSheet('receipt');
+                  }}
                   style={[styles.chip, receiptUri ? styles.chipReceiptActive : null]}
                 >
                   <AppIcon
@@ -708,240 +857,256 @@ export function TransactionFormScreen() {
               </View>
             </View>
 
-            {/* Note Input */}
+            {/* Note Input — automatically collapses built-in keypad so Android IME opens cleanly */}
             <TextInput
+              ref={noteInputRef}
               value={note}
               onChangeText={setNote}
+              onFocus={() => setNoteFocused(true)}
+              onBlur={() => setNoteFocused(false)}
+              returnKeyType="done"
+              onSubmitEditing={() => {
+                Keyboard.dismiss();
+                setNoteFocused(false);
+              }}
               placeholder="Tambah catatan (mis. Beli beras, sayur, bensin)"
               placeholderTextColor={colors.textMuted}
               style={styles.noteInput}
             />
           </ScrollView>
 
-          {/* Built-in 4x4 Calculator Keypad + Solid CTA */}
-          <View style={styles.keypadArea}>
-            {[
-              ['7', '8', '9', '÷'],
-              ['4', '5', '6', '×'],
-              ['1', '2', '3', '-'],
-              ['000', '0', 'DEL', '+'],
-            ].map((row, rowIdx) => (
-              <View key={rowIdx} style={styles.keypadRow}>
-                {row.map((key) => {
-                  const isAdd = key === '+';
-                  const isOp = OPERATORS.has(key);
-                  const isDel = key === 'DEL';
-                  const displayLabel = key === '-' ? '−' : key;
+          {showBuiltInKeypad ? (
+            /* Built-in 4x4 Calculator Keypad + Solid CTA */
+            <View style={styles.keypadArea}>
+              {[
+                ['7', '8', '9', '÷'],
+                ['4', '5', '6', '×'],
+                ['1', '2', '3', '-'],
+                ['000', '0', 'DEL', '+'],
+              ].map((row, rowIdx) => (
+                <View key={rowIdx} style={styles.keypadRow}>
+                  {row.map((key) => {
+                    const isAdd = key === '+';
+                    const isOp = OPERATORS.has(key);
+                    const isDel = key === 'DEL';
+                    const displayLabel = key === '-' ? '−' : key;
 
-                  return (
-                    <PressableScale
-                      key={key}
-                      accessibilityRole="button"
-                      accessibilityLabel={isDel ? 'Hapus satu karakter' : `Tombol ${displayLabel}`}
-                      scaleTo={0.93}
-                      haptic="selection"
-                      hitSlop={2}
-                      onPress={() => handleKeyPress(key)}
-                      style={{ flex: 1 }}
-                      contentStyle={[
-                        styles.keyBtn,
-                        isOp && styles.keyBtnOperator,
-                        isAdd && styles.keyBtnAdd,
-                      ]}
-                    >
-                      {isDel ? (
-                        <AppIcon name="backspace" size={20} color={colors.textPrimary} />
-                      ) : (
-                        <Text
-                          style={[
-                            styles.keyText,
-                            isOp && styles.keyTextOnSolid,
-                            isAdd && { color: colors.textOnSolid },
-                            key === '000' && { fontSize: 16 },
-                          ]}
-                        >
-                          {displayLabel}
-                        </Text>
-                      )}
-                    </PressableScale>
-                  );
-                })}
-              </View>
-            ))}
-
-            <SolidButton
-              title={ctaTitle}
-              variant="primary"
-              loading={saving}
-              onPress={handleSave}
-              style={{ marginTop: spacing.xs }}
-            />
-          </View>
-        </View>
-      )}
-
-      {/* ================= PICKER MODAL SHEETS ================= */}
-      <Modal
-        visible={pickerSheet !== null}
-        transparent
-        animationType="slide"
-        onRequestClose={() => setPickerSheet(null)}
-      >
-        <Pressable style={styles.modalBackdrop} onPress={() => setPickerSheet(null)}>
-          <Pressable style={styles.modalSheet} onPress={() => {}}>
-            <View style={styles.sheetHandle} />
-
-            {/* Wallet Picker */}
-            {pickerSheet === 'wallet' || pickerSheet === 'toWallet' ? (
-              <>
-                <Text style={typography.title}>
-                  {pickerSheet === 'wallet' ? 'Pilih Dompet' : 'Pilih Dompet Tujuan'}
-                </Text>
-                <ScrollView style={{ maxHeight: 340 }} contentContainerStyle={{ gap: spacing.sm }}>
-                  {wallets.map((w) => {
-                    const active =
-                      pickerSheet === 'wallet' ? w.id === walletId : w.id === toWalletId;
                     return (
-                      <Pressable
-                        key={w.id}
-                        onPress={() => {
-                          if (pickerSheet === 'wallet') setWalletId(w.id);
-                          else setToWalletId(w.id);
-                          setPickerSheet(null);
-                        }}
-                        style={[styles.pickerRow, active && styles.pickerRowActive]}
-                      >
-                        <IconBadge icon={w.icon} backgroundColor={w.color} size={38} />
-                        <View style={{ flex: 1 }}>
-                          <Text style={[typography.cardTitle, active && { color: colors.ctaText }]}>
-                            {w.name}
-                          </Text>
-                          <Text style={[typography.subtext, active && { color: colors.ctaText, opacity: 0.72 }]}>
-                            {formatRupiah(w.balance)}
-                          </Text>
-                        </View>
-                        {active ? <AppIcon name="check" size={18} color={colors.ctaText} /> : null}
-                      </Pressable>
-                    );
-                  })}
-                </ScrollView>
-              </>
-            ) : null}
-
-            {/* Category Picker */}
-            {pickerSheet === 'category' ? (
-              <>
-                <View style={styles.sheetTitleRow}>
-                  <Text style={typography.title}>Pilih Kategori</Text>
-                  <Pressable
-                    onPress={() => {
-                      setPickerSheet(null);
-                      router.push('/categories');
-                    }}
-                  >
-                    <Text style={styles.manageLink}>Kelola ›</Text>
-                  </Pressable>
-                </View>
-                <ScrollView style={{ maxHeight: 380 }} contentContainerStyle={styles.catGrid}>
-                  {filteredCategories.map((cat) => {
-                    const active = cat.id === categoryId;
-                    return (
-                      <Pressable
-                        key={cat.id}
-                        onPress={() => {
-                          setCategoryId(cat.id);
-                          setPickerSheet(null);
-                        }}
-                        style={[
-                          styles.catTile,
-                          active && { backgroundColor: cat.color },
+                      <PressableScale
+                        key={key}
+                        accessibilityRole="button"
+                        accessibilityLabel={isDel ? 'Hapus satu karakter' : `Tombol ${displayLabel}`}
+                        scaleTo={0.93}
+                        haptic="selection"
+                        hitSlop={2}
+                        onPress={() => handleKeyPress(key)}
+                        style={{ flex: 1 }}
+                        contentStyle={[
+                          styles.keyBtn,
+                          isOp && styles.keyBtnOperator,
+                          isAdd && styles.keyBtnAdd,
                         ]}
                       >
-                        <IconBadge
-                          icon={cat.icon}
-                          backgroundColor={active ? colors.glassWhite : cat.color}
-                          size={38}
-                        />
-                        <Text
-                          style={[styles.catTileText, active && { color: colors.textOnSolid }]}
-                          numberOfLines={2}
-                        >
-                          {cat.name}
-                        </Text>
-                      </Pressable>
+                        {isDel ? (
+                          <AppIcon name="backspace" size={20} color={colors.textPrimary} />
+                        ) : (
+                          <Text
+                            style={[
+                              styles.keyText,
+                              isOp && styles.keyTextOnSolid,
+                              isAdd && { color: colors.textOnSolid },
+                              key === '000' && { fontSize: 16 },
+                            ]}
+                          >
+                            {displayLabel}
+                          </Text>
+                        )}
+                      </PressableScale>
                     );
                   })}
-                </ScrollView>
-              </>
-            ) : null}
+                </View>
+              ))}
 
-            {/* Date Picker */}
-            {pickerSheet === 'date' ? (
-              <>
-                <Text style={typography.title}>Pilih Tanggal Transaksi</Text>
-                <View style={{ gap: spacing.sm }}>
-                  {quickDates.map((d) => (
-                    <Pressable
-                      key={d.label}
-                      onPress={() => {
-                        setTransactionDate(d.iso);
-                        setPickerSheet(null);
-                      }}
-                      style={styles.pickerRow}
+              <SolidButton
+                title={ctaTitle}
+                variant="primary"
+                loading={saving}
+                onPress={handleSave}
+                style={{ marginTop: spacing.xs }}
+              />
+            </View>
+          ) : (
+            /* Slim Action Bar while system keyboard is open */
+            <View style={styles.keyboardActionBar}>
+              <SolidButton
+                title={inputMethod === 'calculator' ? 'Selesai Ketik' : 'Kalkulator'}
+                variant="secondary"
+                onPress={switchToCalculatorMode}
+                style={{ flex: 0.9 }}
+              />
+              <SolidButton
+                title={ctaTitle}
+                variant="primary"
+                loading={saving}
+                onPress={handleSave}
+                style={{ flex: 1.5 }}
+              />
+            </View>
+          )}
+        </KeyboardSafeView>
+      )}
+
+      {/* ================= KEYBOARD-SAFE PICKER MODAL SHEETS ================= */}
+      <BottomSheetModal
+        visible={pickerSheet !== null}
+        onClose={() => setPickerSheet(null)}
+      >
+        {/* Wallet Picker */}
+        {pickerSheet === 'wallet' || pickerSheet === 'toWallet' ? (
+          <>
+            <Text style={typography.title}>
+              {pickerSheet === 'wallet' ? 'Pilih Dompet' : 'Pilih Dompet Tujuan'}
+            </Text>
+            <View style={{ gap: spacing.sm }}>
+              {wallets.map((w) => {
+                const active =
+                  pickerSheet === 'wallet' ? w.id === walletId : w.id === toWalletId;
+                return (
+                  <Pressable
+                    key={w.id}
+                    onPress={() => {
+                      if (pickerSheet === 'wallet') setWalletId(w.id);
+                      else setToWalletId(w.id);
+                      setPickerSheet(null);
+                    }}
+                    style={[styles.pickerRow, active && styles.pickerRowActive]}
+                  >
+                    <IconBadge icon={w.icon} backgroundColor={w.color} size={38} />
+                    <View style={{ flex: 1 }}>
+                      <Text style={[typography.cardTitle, active && { color: colors.ctaText }]}>
+                        {w.name}
+                      </Text>
+                      <Text
+                        style={[
+                          typography.subtext,
+                          active && { color: colors.ctaText, opacity: 0.72 },
+                        ]}
+                      >
+                        {formatRupiah(w.balance)}
+                      </Text>
+                    </View>
+                    {active ? <AppIcon name="check" size={18} color={colors.ctaText} /> : null}
+                  </Pressable>
+                );
+              })}
+            </View>
+          </>
+        ) : null}
+
+        {/* Category Picker */}
+        {pickerSheet === 'category' ? (
+          <>
+            <View style={styles.sheetTitleRow}>
+              <Text style={typography.title}>Pilih Kategori</Text>
+              <Pressable
+                onPress={() => {
+                  setPickerSheet(null);
+                  router.push('/categories');
+                }}
+              >
+                <Text style={styles.manageLink}>Kelola ›</Text>
+              </Pressable>
+            </View>
+            <View style={styles.catGrid}>
+              {filteredCategories.map((cat) => {
+                const active = cat.id === categoryId;
+                return (
+                  <Pressable
+                    key={cat.id}
+                    onPress={() => {
+                      setCategoryId(cat.id);
+                      setPickerSheet(null);
+                    }}
+                    style={[
+                      styles.catTile,
+                      active && { backgroundColor: cat.color },
+                    ]}
+                  >
+                    <IconBadge
+                      icon={cat.icon}
+                      backgroundColor={active ? colors.glassWhite : cat.color}
+                      size={38}
+                    />
+                    <Text
+                      style={[styles.catTileText, active && { color: colors.textOnSolid }]}
+                      numberOfLines={2}
                     >
-                      <AppIcon name="calendar" size={18} color={colors.textPrimary} />
-                      <Text style={[typography.cardTitle, { flex: 1 }]}>{d.label}</Text>
-                    </Pressable>
-                  ))}
-                </View>
-              </>
+                      {cat.name}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          </>
+        ) : null}
+
+        {/* Receipt Attachment Sheet */}
+        {pickerSheet === 'receipt' ? (
+          <>
+            <Text style={typography.title}>Lampiran Foto Struk</Text>
+            <Text style={typography.subtext}>
+              Foto otomatis dikompresi (maks. 1080px) dan disimpan lokal di HP.
+            </Text>
+
+            {receiptUri ? (
+              <View style={styles.receiptPreviewWrap}>
+                <Image
+                  source={{ uri: receiptUri }}
+                  style={styles.receiptThumb}
+                  contentFit="cover"
+                />
+              </View>
             ) : null}
 
-            {/* Receipt Attachment Sheet */}
-            {pickerSheet === 'receipt' ? (
-              <>
-                <Text style={typography.title}>Lampiran Foto Struk</Text>
-                <Text style={typography.subtext}>
-                  Foto otomatis dikompresi (maks. 1080px) dan disimpan lokal di HP.
-                </Text>
+            <View style={{ gap: spacing.sm }}>
+              <SolidButton
+                title="Ambil Foto dari Kamera"
+                icon="camera"
+                variant="primary"
+                onPress={() => handlePickReceipt('camera')}
+              />
+              <SolidButton
+                title="Pilih dari Galeri HP"
+                icon="receipt"
+                variant="indigo"
+                onPress={() => handlePickReceipt('gallery')}
+              />
+              {receiptUri ? (
+                <SolidButton
+                  title="Hapus Lampiran Struk"
+                  icon="trash"
+                  variant="danger"
+                  onPress={handleRemoveReceipt}
+                />
+              ) : null}
+            </View>
+          </>
+        ) : null}
+      </BottomSheetModal>
 
-                {receiptUri ? (
-                  <View style={styles.receiptPreviewWrap}>
-                    <Image
-                      source={{ uri: receiptUri }}
-                      style={styles.receiptThumb}
-                      contentFit="cover"
-                    />
-                  </View>
-                ) : null}
-
-                <View style={{ gap: spacing.sm }}>
-                  <SolidButton
-                    title="Ambil Foto dari Kamera"
-                    icon="camera"
-                    variant="primary"
-                    onPress={() => handlePickReceipt('camera')}
-                  />
-                  <SolidButton
-                    title="Pilih dari Galeri HP"
-                    icon="receipt"
-                    variant="indigo"
-                    onPress={() => handlePickReceipt('gallery')}
-                  />
-                  {receiptUri ? (
-                    <SolidButton
-                      title="Hapus Lampiran Struk"
-                      icon="trash"
-                      variant="danger"
-                      onPress={handleRemoveReceipt}
-                    />
-                  ) : null}
-                </View>
-              </>
-            ) : null}
-          </Pressable>
-        </Pressable>
-      </Modal>
+      {/* Full Interactive Specific Calendar Date Picker */}
+      <DatePickerModal
+        visible={datePickerOpen}
+        title="Pilih Tanggal Transaksi"
+        value={transactionDate}
+        presetMode="past"
+        onClose={() => setDatePickerOpen(false)}
+        onSelect={(ymd) => {
+          if (ymd) {
+            setTransactionDate(buildLocalIsoForYmd(ymd, transactionDate));
+          }
+        }}
+      />
     </SafeAreaView>
   );
 }
@@ -951,333 +1116,338 @@ function createStyles(
   typography: ReturnType<typeof getTypography>
 ) {
   return StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: colors.warmAlabaster,
-  },
-  switcherWrap: {
-    paddingHorizontal: spacing.lg,
-    paddingBottom: spacing.sm,
-  },
-  switcher: {
-    flexDirection: 'row',
-    backgroundColor: colors.surfaceWhite,
-    borderRadius: radius.full,
-    padding: spacing.xs,
-    boxShadow: shadows.card,
-  },
-  switchPill: {
-    flex: 1,
-    paddingVertical: spacing.sm + 1,
-    borderRadius: radius.full,
-    alignItems: 'center',
-  },
-  switchPillActive: {
-    backgroundColor: colors.charcoalPrimary,
-  },
-  switchText: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: colors.textSecondary,
-  },
-  switchTextActive: {
-    color: colors.textOnSolid,
-  },
-  calcContainer: {
-    flex: 1,
-    justifyContent: 'space-between',
-  },
-  calcTopScroll: {
-    paddingHorizontal: spacing.lg,
-    paddingTop: spacing.xs,
-    paddingBottom: spacing.md,
-    gap: spacing.md,
-  },
-  calcDisplayCard: {
-    alignItems: 'center',
-    paddingVertical: spacing.lg + 2,
-    gap: spacing.sm,
-  },
-  exprPill: {
-    backgroundColor: colors.indigoAccent,
-    borderRadius: radius.full,
-    paddingHorizontal: spacing.md + 2,
-    paddingVertical: spacing.xs + 1,
-  },
-  exprPillText: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: colors.textOnSolid,
-    fontVariant: ['tabular-nums'],
-  },
-  amountDisplayRow: {
-    flexDirection: 'row',
-    alignItems: 'baseline',
-    gap: spacing.xs + 2,
-  },
-  displayRp: {
-    fontSize: 20,
-    fontWeight: '700',
-    color: colors.textMuted,
-  },
-  displayValue: {
-    fontSize: 38,
-    fontWeight: '800',
-    color: colors.textPrimary,
-    letterSpacing: -1,
-    fontVariant: ['tabular-nums'],
-  },
-  chipsGrid: {
-    gap: spacing.sm,
-  },
-  chipsRow: {
-    flexDirection: 'row',
-    gap: spacing.sm,
-  },
-  chip: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: spacing.sm,
-    backgroundColor: colors.surfaceWhite,
-    borderRadius: radius.lg,
-    borderCurve: 'continuous',
-    paddingVertical: spacing.md,
-    paddingHorizontal: spacing.md,
-    boxShadow: shadows.card,
-  },
-  chipReceiptActive: {
-    backgroundColor: colors.forestEmerald,
-  },
-  chipText: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: colors.textPrimary,
-    flexShrink: 1,
-  },
-  noteInput: {
-    backgroundColor: colors.surfaceWhite,
-    borderRadius: radius.lg,
-    borderCurve: 'continuous',
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
-    fontSize: 14,
-    fontWeight: '500',
-    color: colors.textPrimary,
-    boxShadow: shadows.card,
-  },
-  keypadArea: {
-    paddingHorizontal: spacing.lg,
-    paddingTop: spacing.xs,
-    paddingBottom: spacing.md,
-    gap: spacing.sm,
-  },
-  keypadRow: {
-    flexDirection: 'row',
-    gap: spacing.sm,
-  },
-  keyBtn: {
-    flex: 1,
-    height: 54,
-    borderRadius: radius.lg,
-    borderCurve: 'continuous',
-    backgroundColor: colors.surfaceWhite,
-    alignItems: 'center',
-    justifyContent: 'center',
-    boxShadow: shadows.card,
-  },
-  keyBtnOperator: {
-    backgroundColor: colors.charcoalPrimary,
-  },
-  keyBtnAdd: {
-    backgroundColor: colors.indigoAccent,
-  },
-  keyText: {
-    fontSize: 20,
-    fontWeight: '700',
-    color: colors.textPrimary,
-  },
-  keyTextOnSolid: {
-    fontSize: 22,
-    color: colors.textOnSolid,
-  },
-  transferScroll: {
-    paddingHorizontal: spacing.lg,
-    paddingTop: spacing.xs,
-    paddingBottom: spacing.xxxl,
-    gap: spacing.md,
-  },
-  walletPairWrap: {
-    gap: spacing.sm,
-    position: 'relative',
-  },
-  transferWalletCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-    backgroundColor: colors.surfaceWhite,
-    borderRadius: radius.xl,
-    borderCurve: 'continuous',
-    padding: spacing.lg,
-    boxShadow: shadows.card,
-  },
-  walletSmallBal: {
-    ...typography.amount,
-    fontSize: 13,
-    color: colors.textSecondary,
-  },
-  swapCircle: {
-    position: 'absolute',
-    alignSelf: 'center',
-    top: '50%',
-    marginTop: -20,
-    width: 40,
-    height: 40,
-    borderRadius: radius.full,
-    backgroundColor: colors.charcoalPrimary,
-    alignItems: 'center',
-    justifyContent: 'center',
-    zIndex: 5,
-    boxShadow: shadows.raised,
-  },
-  inlineAmountRow: {
-    flexDirection: 'row',
-    alignItems: 'baseline',
-    gap: spacing.sm,
-  },
-  transferRp: {
-    fontSize: 22,
-    fontWeight: '700',
-    color: colors.textMuted,
-  },
-  transferAmountInput: {
-    flex: 1,
-    fontSize: 28,
-    fontWeight: '800',
-    color: colors.textPrimary,
-    fontVariant: ['tabular-nums'],
-    paddingVertical: 2,
-  },
-  dividerLine: {
-    height: 1,
-    backgroundColor: colors.divider,
-  },
-  feeRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: spacing.md,
-  },
-  feePill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs,
-    backgroundColor: colors.warmAlabaster,
-    borderRadius: radius.full,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.xs + 2,
-    minWidth: 112,
-  },
-  feeRp: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: colors.textMuted,
-  },
-  feeInput: {
-    flex: 1,
-    fontSize: 14,
-    fontWeight: '700',
-    color: colors.textPrimary,
-    textAlign: 'right',
-    fontVariant: ['tabular-nums'],
-  },
-  transferInfoBanner: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: spacing.sm + 2,
-    backgroundColor: colors.oceanBlue,
-    borderRadius: radius.xl,
-    borderCurve: 'continuous',
-    padding: spacing.lg,
-  },
-  transferInfoText: {
-    flex: 1,
-    fontSize: 12,
-    fontWeight: '600',
-    lineHeight: 18,
-    color: colors.textOnSolid,
-  },
-  modalBackdrop: {
-    flex: 1,
-    backgroundColor: colors.backdrop,
-    justifyContent: 'flex-end',
-  },
-  modalSheet: {
-    backgroundColor: colors.warmAlabaster,
-    borderTopLeftRadius: radius.xxl,
-    borderTopRightRadius: radius.xxl,
-    padding: spacing.xl,
-    gap: spacing.md,
-  },
-  sheetHandle: {
-    width: 40,
-    height: 4,
-    borderRadius: radius.full,
-    backgroundColor: colors.divider,
-    alignSelf: 'center',
-  },
-  sheetTitleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  manageLink: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: colors.indigoAccent,
-  },
-  pickerRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-    backgroundColor: colors.surfaceWhite,
-    borderRadius: radius.lg,
-    padding: spacing.md,
-    boxShadow: shadows.card,
-  },
-  pickerRowActive: {
-    backgroundColor: colors.ctaBg,
-  },
-  catGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: spacing.sm,
-  },
-  catTile: {
-    width: '31%',
-    backgroundColor: colors.surfaceWhite,
-    borderRadius: radius.lg,
-    paddingVertical: spacing.md,
-    paddingHorizontal: spacing.sm,
-    alignItems: 'center',
-    gap: spacing.xs + 2,
-    boxShadow: shadows.card,
-  },
-  catTileText: {
-    fontSize: 11,
-    fontWeight: '700',
-    color: colors.textPrimary,
-    textAlign: 'center',
-  },
-  receiptPreviewWrap: {
-    borderRadius: radius.lg,
-    overflow: 'hidden',
-    backgroundColor: colors.surfaceWhite,
-  },
-  receiptThumb: {
-    width: '100%',
-    height: 180,
-  },
-});
+    safeArea: {
+      flex: 1,
+      backgroundColor: colors.warmAlabaster,
+    },
+    switcherWrap: {
+      paddingHorizontal: spacing.lg,
+      paddingBottom: spacing.sm,
+    },
+    calcContainer: {
+      flex: 1,
+      justifyContent: 'space-between',
+    },
+    calcTopScroll: {
+      paddingHorizontal: spacing.lg,
+      paddingTop: spacing.xs,
+      paddingBottom: spacing.md,
+      gap: spacing.md,
+    },
+    calcDisplayCard: {
+      alignItems: 'center',
+      paddingTop: spacing.md,
+      paddingBottom: spacing.lg,
+      gap: spacing.sm,
+    },
+    calcCardHeader: {
+      width: '100%',
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+    },
+    inputModePill: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 5,
+      backgroundColor: colors.warmAlabaster,
+      borderRadius: radius.full,
+      paddingHorizontal: spacing.md - 2,
+      paddingVertical: spacing.xs + 1,
+    },
+    inputModePillText: {
+      fontSize: 11,
+      fontWeight: '700',
+      color: colors.textPrimary,
+    },
+    exprPill: {
+      backgroundColor: colors.indigoAccent,
+      borderRadius: radius.full,
+      paddingHorizontal: spacing.md + 2,
+      paddingVertical: spacing.xs + 1,
+    },
+    exprPillText: {
+      fontSize: 12,
+      fontWeight: '700',
+      color: colors.textOnSolid,
+      fontVariant: ['tabular-nums'],
+    },
+    amountDisplayRow: {
+      flexDirection: 'row',
+      alignItems: 'baseline',
+      justifyContent: 'center',
+      gap: spacing.xs + 2,
+      width: '100%',
+      paddingVertical: 2,
+    },
+    amountInputRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: spacing.xs + 2,
+      width: '100%',
+    },
+    displayRp: {
+      fontSize: 20,
+      fontWeight: '700',
+      color: colors.textMuted,
+    },
+    displayValue: {
+      fontSize: 38,
+      fontWeight: '800',
+      color: colors.textPrimary,
+      letterSpacing: -1,
+      fontVariant: ['tabular-nums'],
+    },
+    keyboardAmountInput: {
+      fontSize: 34,
+      fontWeight: '800',
+      color: colors.textPrimary,
+      letterSpacing: -0.8,
+      fontVariant: ['tabular-nums'],
+      minWidth: 120,
+      textAlign: 'center',
+      paddingVertical: 2,
+    },
+    chipsGrid: {
+      gap: spacing.sm,
+    },
+    chipsRow: {
+      flexDirection: 'row',
+      gap: spacing.sm,
+    },
+    chip: {
+      flex: 1,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: spacing.sm,
+      backgroundColor: colors.surfaceWhite,
+      borderRadius: radius.lg,
+      borderCurve: 'continuous',
+      paddingVertical: spacing.md,
+      paddingHorizontal: spacing.md,
+      boxShadow: shadows.card,
+    },
+    chipReceiptActive: {
+      backgroundColor: colors.forestEmerald,
+    },
+    chipText: {
+      fontSize: 13,
+      fontWeight: '700',
+      color: colors.textPrimary,
+      flexShrink: 1,
+    },
+    noteInput: {
+      backgroundColor: colors.surfaceWhite,
+      borderRadius: radius.lg,
+      borderCurve: 'continuous',
+      paddingHorizontal: spacing.lg,
+      paddingVertical: spacing.md,
+      fontSize: 14,
+      fontWeight: '500',
+      color: colors.textPrimary,
+      boxShadow: shadows.card,
+    },
+    keypadArea: {
+      paddingHorizontal: spacing.lg,
+      paddingTop: spacing.xs,
+      paddingBottom: spacing.md,
+      gap: spacing.sm,
+    },
+    keyboardActionBar: {
+      flexDirection: 'row',
+      gap: spacing.sm,
+      paddingHorizontal: spacing.lg,
+      paddingVertical: spacing.sm + 2,
+      backgroundColor: colors.warmAlabaster,
+    },
+    keypadRow: {
+      flexDirection: 'row',
+      gap: spacing.sm,
+    },
+    keyBtn: {
+      flex: 1,
+      height: 52,
+      borderRadius: radius.lg,
+      borderCurve: 'continuous',
+      backgroundColor: colors.surfaceWhite,
+      alignItems: 'center',
+      justifyContent: 'center',
+      boxShadow: shadows.card,
+    },
+    keyBtnOperator: {
+      backgroundColor: colors.charcoalPrimary,
+    },
+    keyBtnAdd: {
+      backgroundColor: colors.indigoAccent,
+    },
+    keyText: {
+      fontSize: 20,
+      fontWeight: '700',
+      color: colors.textPrimary,
+    },
+    keyTextOnSolid: {
+      fontSize: 22,
+      color: colors.textOnSolid,
+    },
+    transferScroll: {
+      paddingHorizontal: spacing.lg,
+      paddingTop: spacing.xs,
+      paddingBottom: spacing.xxxl,
+      gap: spacing.md,
+    },
+    walletPairWrap: {
+      gap: spacing.sm,
+      position: 'relative',
+    },
+    transferWalletCard: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.md,
+      backgroundColor: colors.surfaceWhite,
+      borderRadius: radius.xl,
+      borderCurve: 'continuous',
+      padding: spacing.lg,
+      boxShadow: shadows.card,
+    },
+    walletSmallBal: {
+      ...typography.amount,
+      fontSize: 13,
+      color: colors.textSecondary,
+    },
+    swapCircle: {
+      position: 'absolute',
+      alignSelf: 'center',
+      top: '50%',
+      marginTop: -20,
+      width: 40,
+      height: 40,
+      borderRadius: radius.full,
+      backgroundColor: colors.charcoalPrimary,
+      alignItems: 'center',
+      justifyContent: 'center',
+      zIndex: 5,
+      boxShadow: shadows.raised,
+    },
+    inlineAmountRow: {
+      flexDirection: 'row',
+      alignItems: 'baseline',
+      gap: spacing.sm,
+    },
+    transferRp: {
+      fontSize: 22,
+      fontWeight: '700',
+      color: colors.textMuted,
+    },
+    transferAmountInput: {
+      flex: 1,
+      fontSize: 28,
+      fontWeight: '800',
+      color: colors.textPrimary,
+      fontVariant: ['tabular-nums'],
+      paddingVertical: 2,
+    },
+    dividerLine: {
+      height: 1,
+      backgroundColor: colors.divider,
+    },
+    feeRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      gap: spacing.md,
+    },
+    feePill: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.xs,
+      backgroundColor: colors.warmAlabaster,
+      borderRadius: radius.full,
+      paddingHorizontal: spacing.md,
+      paddingVertical: spacing.xs + 2,
+      minWidth: 112,
+    },
+    feeRp: {
+      fontSize: 13,
+      fontWeight: '700',
+      color: colors.textMuted,
+    },
+    feeInput: {
+      flex: 1,
+      fontSize: 14,
+      fontWeight: '700',
+      color: colors.textPrimary,
+      textAlign: 'right',
+      fontVariant: ['tabular-nums'],
+    },
+    transferInfoBanner: {
+      flexDirection: 'row',
+      alignItems: 'flex-start',
+      gap: spacing.sm + 2,
+      backgroundColor: colors.oceanBlue,
+      borderRadius: radius.xl,
+      borderCurve: 'continuous',
+      padding: spacing.lg,
+    },
+    transferInfoText: {
+      flex: 1,
+      fontSize: 12,
+      fontWeight: '600',
+      lineHeight: 18,
+      color: colors.textOnSolid,
+    },
+    sheetTitleRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+    },
+    manageLink: {
+      fontSize: 13,
+      fontWeight: '700',
+      color: colors.indigoAccent,
+    },
+    pickerRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.md,
+      backgroundColor: colors.surfaceWhite,
+      borderRadius: radius.lg,
+      padding: spacing.md,
+      boxShadow: shadows.card,
+    },
+    pickerRowActive: {
+      backgroundColor: colors.ctaBg,
+    },
+    catGrid: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      gap: spacing.sm,
+    },
+    catTile: {
+      width: '31%',
+      backgroundColor: colors.surfaceWhite,
+      borderRadius: radius.lg,
+      paddingVertical: spacing.md,
+      paddingHorizontal: spacing.sm,
+      alignItems: 'center',
+      gap: spacing.xs + 2,
+      boxShadow: shadows.card,
+    },
+    catTileText: {
+      fontSize: 11,
+      fontWeight: '700',
+      color: colors.textPrimary,
+      textAlign: 'center',
+    },
+    receiptPreviewWrap: {
+      borderRadius: radius.lg,
+      overflow: 'hidden',
+      backgroundColor: colors.surfaceWhite,
+    },
+    receiptThumb: {
+      width: '100%',
+      height: 180,
+    },
+  });
 }

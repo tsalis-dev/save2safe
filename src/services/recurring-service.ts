@@ -3,7 +3,7 @@ import type {
   SqlDatabase,
   TransactionRecord,
 } from '@/db/types';
-import { recordTransaction } from '@/services/ledger-service';
+import { insertTransactionInActiveTx } from '@/services/ledger-service';
 import { assertIntegerRupiah } from '@/utils/currency';
 
 export type RecurringType = 'expense' | 'income';
@@ -356,7 +356,7 @@ export async function confirmRecurringTemplate(
   const now = new Date().toISOString();
 
   await db.withTransactionAsync(async () => {
-    await recordTransaction(db, {
+    await insertTransactionInActiveTx(db, {
       id: options.transactionId,
       type: template.type,
       amount: finalAmount,
@@ -447,14 +447,14 @@ export async function processAutoRecordRecurring(
       const now = new Date().toISOString();
 
       await db.withTransactionAsync(async () => {
-        await recordTransaction(db, {
+        await insertTransactionInActiveTx(db, {
           id: txId,
           type: tpl.type,
           amount: tpl.amount,
           walletId: tpl.wallet_id,
           categoryId: tpl.category_id,
           note: `${tpl.title} (Otomatis)`,
-          transactionDate: `${cursorDue}T08:00:00.000Z`,
+          transactionDate: `${cursorDue}T08:00:00.000`,
           sourceType: 'recurring',
           sourceRefId: tpl.id,
         });

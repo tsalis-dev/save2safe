@@ -194,10 +194,14 @@ export async function getTotalActiveBalance(db: SqlDatabase): Promise<number> {
   return row?.total ?? 0;
 }
 
-export async function recordTransaction(
+/**
+ * Internal helper: inserts a transaction and applies its wallet balance delta
+ * INSIDE an already-active SQLite transaction (prevents nested BEGIN errors on Android expo-sqlite).
+ */
+export async function insertTransactionInActiveTx(
   db: SqlDatabase,
   input: RecordTransactionInput
-): Promise<TransactionRecord> {
+): Promise<void> {
   const amount = validateNonNegativeInteger(input.amount, 'Nominal transaksi');
   if (amount <= 0) {
     throw new Error('Nominal transaksi harus lebih dari 0');
@@ -222,42 +226,49 @@ export async function recordTransaction(
   const categoryId = input.type === 'transfer' ? null : (input.categoryId ?? null);
   const sourceType = input.sourceType ?? 'manual';
 
-  await db.withTransactionAsync(async () => {
-    await db.runAsync(
-      `INSERT INTO transactions (
-        id, type, amount, transfer_fee, adjustment_sign,
-        wallet_id, to_wallet_id, category_id, note, receipt_uri,
-        transaction_date, source_type, source_ref_id, created_at, updated_at
-      ) VALUES (?, ?, ?, ?, 0, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      input.id,
-      input.type,
-      amount,
-      input.type === 'transfer' ? transferFee : 0,
-      input.walletId,
-      toWalletId,
-      categoryId,
-      input.note ?? null,
-      input.receiptUri ?? null,
-      input.transactionDate,
-      sourceType,
-      input.sourceRefId ?? null,
-      now,
-      now
-    );
+  await db.runAsync(
+    `INSERT INTO transactions (
+      id, type, amount, transfer_fee, adjustment_sign,
+      wallet_id, to_wallet_id, category_id, note, receipt_uri,
+      transaction_date, source_type, source_ref_id, created_at, updated_at
+    ) VALUES (?, ?, ?, ?, 0, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    input.id,
+    input.type,
+    amount,
+    input.type === 'transfer' ? transferFee : 0,
+    input.walletId,
+    toWalletId,
+    categoryId,
+    input.note ?? null,
+    input.receiptUri ?? null,
+    input.transactionDate,
+    sourceType,
+    input.sourceRefId ?? null,
+    now,
+    now
+  );
 
-    await applyTransactionImpact(
-      db,
-      {
-        type: input.type,
-        amount,
-        transfer_fee: input.type === 'transfer' ? transferFee : 0,
-        adjustment_sign: 0,
-        wallet_id: input.walletId,
-        to_wallet_id: toWalletId,
-      },
-      1,
-      now
-    );
+  await applyTransactionImpact(
+    db,
+    {
+      type: input.type,
+      amount,
+      transfer_fee: input.type === 'transfer' ? transferFee : 0,
+      adjustment_sign: 0,
+      wallet_id: input.walletId,
+      to_wallet_id: toWalletId,
+    },
+    1,
+    now
+  );
+}
+
+export async function recordTransaction(
+  db: SqlDatabase,
+  input: RecordTransactionInput
+): Promise<TransactionRecord> {
+  await db.withTransactionAsync(async () => {
+    await insertTransactionInActiveTx(db, input);
   });
 
   const saved = await db.getFirstAsync<TransactionRecord>(
@@ -379,26 +390,37 @@ export async function updateTransaction(
   return updated;
 }
 
-export async function deleteTransaction(
+/**
+ * Internal helper: deletes a transaction and reverses its wallet balance impact
+ * INSIDE an already-active SQLite transaction.
+ */
+export async function deleteTransactionInActiveTx(
   db: SqlDatabase,
   transactionId: string
 ): Promise<{ deletedReceiptUri: string | null }> {
   const now = new Date().toISOString();
+  const existing = await db.getFirstAsync<StoredTransactionRow>(
+    'SELECT * FROM transactions WHERE id = ?',
+    transactionId
+  );
+  if (!existing) {
+    throw new Error(`Transaksi tidak ditemukan: ${transactionId}`);
+  }
+
+  await applyTransactionImpact(db, existing, -1, now);
+  await db.runAsync('DELETE FROM transactions WHERE id = ?', transactionId);
+  return { deletedReceiptUri: existing.receipt_uri };
+}
+
+export async function deleteTransaction(
+  db: SqlDatabase,
+  transactionId: string
+): Promise<{ deletedReceiptUri: string | null }> {
   let deletedReceiptUri: string | null = null;
 
   await db.withTransactionAsync(async () => {
-    const existing = await db.getFirstAsync<StoredTransactionRow>(
-      'SELECT * FROM transactions WHERE id = ?',
-      transactionId
-    );
-    if (!existing) {
-      throw new Error(`Transaksi tidak ditemukan: ${transactionId}`);
-    }
-
-    deletedReceiptUri = existing.receipt_uri;
-
-    await applyTransactionImpact(db, existing, -1, now);
-    await db.runAsync('DELETE FROM transactions WHERE id = ?', transactionId);
+    const res = await deleteTransactionInActiveTx(db, transactionId);
+    deletedReceiptUri = res.deletedReceiptUri;
   });
 
   return { deletedReceiptUri };
@@ -461,7 +483,7 @@ export async function getCycleCashflowSummary(
   cycleStartIso: string,
   cycleEndIso: string
 ): Promise<CycleCashflowSummary> {
-  const startPrefix = `${cycleStartIso.slice(0, 10)}T00:00:00.000Z`;
+  const startPrefix = `${cycleStartIso.slice(0, 10)}T00:00:00.000`;
   const endPrefix = `${cycleEndIso.slice(0, 10)}T23:59:59.999Z`;
 
   const row = await db.getFirstAsync<{

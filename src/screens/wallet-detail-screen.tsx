@@ -1,7 +1,6 @@
 import React, { useCallback, useMemo, useState } from 'react';
 import {
   Alert,
-  Modal,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -14,6 +13,7 @@ import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { AppIcon } from '@/components/app-icon';
+import { BottomSheetModal } from '@/components/bottom-sheet-modal';
 import { SafeVaultCard } from '@/components/safe-vault-card';
 import { TransactionRow } from '@/components/transaction-row';
 import { EmptyState, ScreenHeader, SolidButton, WhiteCard } from '@/components/ui-primitives';
@@ -41,6 +41,7 @@ import {
 import { useAppTheme } from '@/theme-context';
 import { formatRupiah, parseRupiahInput } from '@/utils/currency';
 import { getCycleRange, shiftCycleReference } from '@/utils/cycle-date';
+import { toLocalIsoTimestamp } from '@/utils/date-format';
 import { createId } from '@/utils/id';
 
 export function WalletDetailScreen() {
@@ -130,7 +131,7 @@ export function WalletDetailScreen() {
         walletId: wallet.id,
         targetBalance: parsedTarget,
         note: adjustNote.trim() || 'Penyesuaian saldo dompet',
-        transactionDate: new Date().toISOString(),
+        transactionDate: toLocalIsoTimestamp(),
       });
       setAdjustOpen(false);
       if (created) {
@@ -157,6 +158,7 @@ export function WalletDetailScreen() {
 
       <ScrollView
         contentContainerStyle={styles.scrollContent}
+        keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
         refreshControl={
           <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.textPrimary} />
@@ -270,66 +272,58 @@ export function WalletDetailScreen() {
         </View>
       ) : null}
 
-      {/* Balance Adjustment Sheet */}
-      <Modal
+      {/* Balance Adjustment Keyboard-Safe Sheet */}
+      <BottomSheetModal
         visible={adjustOpen}
-        transparent
-        animationType="slide"
-        onRequestClose={() => setAdjustOpen(false)}
+        onClose={() => setAdjustOpen(false)}
       >
-        <Pressable style={styles.modalBackdrop} onPress={() => setAdjustOpen(false)}>
-          <Pressable style={styles.modalSheet} onPress={() => {}}>
-            <View style={styles.sheetHandle} />
-            <Text style={styles.sheetTitle}>Penyesuaian Saldo</Text>
-            <Text style={styles.sheetSub}>
-              Saldo tercatat saat ini: {formatRupiah(wallet?.balance ?? 0)}
-            </Text>
+        <Text style={styles.sheetTitle}>Penyesuaian Saldo</Text>
+        <Text style={styles.sheetSub}>
+          Saldo tercatat saat ini: {formatRupiah(wallet?.balance ?? 0)}
+        </Text>
 
-            <View style={styles.amountInputRow}>
-              <Text style={styles.rpPrefix}>Rp</Text>
-              <TextInput
-                value={parsedTarget > 0 ? formatRupiah(parsedTarget).replace('Rp ', '') : ''}
-                onChangeText={(raw) => setTargetBalanceInput(raw.replace(/[^\d]/g, ''))}
-                keyboardType="number-pad"
-                placeholder="Saldo fisik sebenarnya"
-                placeholderTextColor={colors.textMuted}
-                style={styles.amountInput}
-                autoFocus
-              />
-            </View>
+        <View style={styles.amountInputRow}>
+          <Text style={styles.rpPrefix}>Rp</Text>
+          <TextInput
+            value={parsedTarget > 0 ? formatRupiah(parsedTarget).replace('Rp ', '') : ''}
+            onChangeText={(raw) => setTargetBalanceInput(raw.replace(/[^\d]/g, ''))}
+            keyboardType="number-pad"
+            placeholder="Saldo fisik sebenarnya"
+            placeholderTextColor={colors.textMuted}
+            style={styles.amountInput}
+          />
+        </View>
 
-            {wallet && parsedTarget !== wallet.balance ? (
-              <Text style={styles.deltaPreview}>
-                Selisih tercatat: {formatRupiah(parsedTarget - wallet.balance, { signed: true })}
-              </Text>
-            ) : null}
+        {wallet && parsedTarget !== wallet.balance ? (
+          <Text style={styles.deltaPreview}>
+            Selisih tercatat: {formatRupiah(parsedTarget - wallet.balance, { signed: true })}
+          </Text>
+        ) : null}
 
-            <TextInput
-              value={adjustNote}
-              onChangeText={setAdjustNote}
-              placeholder="Catatan opsional (mis. hitung ulang uang tunai)"
-              placeholderTextColor={colors.textMuted}
-              style={styles.noteInput}
-            />
+        <TextInput
+          value={adjustNote}
+          onChangeText={setAdjustNote}
+          placeholder="Catatan opsional (mis. hitung ulang uang tunai)"
+          placeholderTextColor={colors.textMuted}
+          style={styles.noteInput}
+        />
 
-            <View style={styles.modalActions}>
-              <SolidButton
-                title="Batal"
-                variant="secondary"
-                onPress={() => setAdjustOpen(false)}
-                style={{ flex: 1 }}
-              />
-              <SolidButton
-                title="Simpan Saldo"
-                variant="primary"
-                loading={adjusting}
-                onPress={handleConfirmAdjustment}
-                style={{ flex: 1.4 }}
-              />
-            </View>
-          </Pressable>
-        </Pressable>
-      </Modal>
+        <View style={styles.modalActions}>
+          <SolidButton
+            title="Batal"
+            variant="secondary"
+            onPress={() => setAdjustOpen(false)}
+            style={{ flex: 1 }}
+          />
+          <SolidButton
+            title="Simpan Saldo"
+            variant="primary"
+            loading={adjusting}
+            onPress={handleConfirmAdjustment}
+            style={{ flex: 1.4 }}
+          />
+        </View>
+      </BottomSheetModal>
     </SafeAreaView>
   );
 }

@@ -49,8 +49,8 @@ export function createInMemoryTestDatabase(): TestSqlDatabase {
     },
     async withTransactionAsync(task: () => Promise<void>): Promise<void> {
       if (inTransaction) {
-        await task();
-        return;
+        // Match real Android expo-sqlite behavior so nested transactions are caught in tests!
+        throw new Error('cannot start a transaction within a transaction');
       }
       inTransaction = true;
       nativeDb.exec('BEGIN IMMEDIATE');

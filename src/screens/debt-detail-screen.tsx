@@ -1,7 +1,6 @@
 import React, { useCallback, useMemo, useState } from 'react';
 import {
   Alert,
-  Modal,
   Platform,
   Pressable,
   RefreshControl,
@@ -16,6 +15,8 @@ import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { AppIcon, IconBadge } from '@/components/app-icon';
+import { BottomSheetModal } from '@/components/bottom-sheet-modal';
+import { DatePickerModal } from '@/components/date-picker-modal';
 import { AnimatedProgressBar, FadeSlideIn } from '@/components/motion';
 import { EmptyState, ScreenHeader, SolidButton, WhiteCard } from '@/components/ui-primitives';
 import type { Wallet } from '@/db/types';
@@ -40,7 +41,12 @@ import {
 } from '@/theme';
 import { useAppTheme } from '@/theme-context';
 import { formatRupiah, parseRupiahInput } from '@/utils/currency';
-import { formatShortDateId } from '@/utils/date-format';
+import {
+  buildLocalIsoForYmd,
+  formatDateChipLabel,
+  formatShortDateId,
+  toLocalIsoTimestamp,
+} from '@/utils/date-format';
 import { createId } from '@/utils/id';
 
 export function DebtDetailScreen() {
@@ -59,6 +65,8 @@ export function DebtDetailScreen() {
   const [payOpen, setPayOpen] = useState(false);
   const [amountInput, setAmountInput] = useState('');
   const [walletId, setWalletId] = useState('');
+  const [paymentDate, setPaymentDate] = useState<string>(() => toLocalIsoTimestamp());
+  const [payDatePickerOpen, setPayDatePickerOpen] = useState(false);
   const [note, setNote] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
@@ -96,6 +104,7 @@ export function DebtDetailScreen() {
       return;
     }
     setAmountInput(String(debt.remaining_amount));
+    setPaymentDate(toLocalIsoTimestamp());
     setNote('');
     setPayOpen(true);
   };
@@ -128,7 +137,7 @@ export function DebtDetailScreen() {
         walletId,
         amount: parsedAmount,
         note: note.trim() || null,
-        paymentDate: new Date().toISOString(),
+        paymentDate,
       });
 
       await scheduleDebtDueNotification(res.debt);
@@ -340,104 +349,119 @@ export function DebtDetailScreen() {
         </View>
       ) : null}
 
-      {/* Payment Modal */}
-      <Modal
-        visible={payOpen}
-        transparent
-        animationType="slide"
-        onRequestClose={() => setPayOpen(false)}
+      {/* Payment Keyboard-Safe Modal */}
+      <BottomSheetModal
+        visible={payOpen && !payDatePickerOpen}
+        onClose={() => setPayOpen(false)}
       >
-        <Pressable style={styles.modalBackdrop} onPress={() => setPayOpen(false)}>
-          <Pressable style={styles.modalSheet} onPress={() => {}}>
-            <View style={styles.sheetHandle} />
-            <Text style={typography.title}>
-              {isPayable ? 'Bayar Cicilan / Hutang' : 'Terima Pelunasan Piutang'}
-            </Text>
-            <Text style={typography.subtext}>
-              Sisa belum lunas: {formatRupiah(debt.remaining_amount)}
-            </Text>
+        <Text style={typography.title}>
+          {isPayable ? 'Bayar Cicilan / Hutang' : 'Terima Pelunasan Piutang'}
+        </Text>
+        <Text style={typography.subtext}>
+          Sisa belum lunas: {formatRupiah(debt.remaining_amount)}
+        </Text>
 
-            <View style={styles.amountInputRow}>
-              <Text style={styles.rpPrefix}>Rp</Text>
-              <TextInput
-                value={parsedAmount > 0 ? formatRupiah(parsedAmount).replace('Rp ', '') : ''}
-                onChangeText={(raw) => setAmountInput(raw.replace(/[^\d]/g, ''))}
-                keyboardType="number-pad"
-                placeholder="Nominal pembayaran"
-                placeholderTextColor={colors.textMuted}
-                style={styles.amountInput}
-                autoFocus
-              />
-              <Pressable
-                onPress={() => setAmountInput(String(debt.remaining_amount))}
-                style={styles.fullPayPill}
-              >
-                <Text style={styles.fullPayText}>Lunasi</Text>
-              </Pressable>
-            </View>
-
-            <View style={{ gap: spacing.xs }}>
-              <Text style={styles.sheetLabel}>
-                {isPayable ? 'Potong dari Dompet' : 'Masukkan ke Dompet'}
-              </Text>
-              <ScrollView
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                contentContainerStyle={{ gap: spacing.sm }}
-              >
-                {wallets.map((w) => {
-                  const active = walletId === w.id;
-                  return (
-                    <Pressable
-                      key={w.id}
-                      onPress={() => setWalletId(w.id)}
-                      style={[styles.walletChip, active && styles.walletChipActive]}
-                    >
-                      <AppIcon
-                        name={w.icon}
-                        size={15}
-                        color={active ? colors.ctaText : w.color}
-                      />
-                      <Text
-                        style={[
-                          styles.walletChipText,
-                          active && { color: colors.ctaText },
-                        ]}
-                      >
-                        {w.name}
-                      </Text>
-                    </Pressable>
-                  );
-                })}
-              </ScrollView>
-            </View>
-
-            <TextInput
-              value={note}
-              onChangeText={setNote}
-              placeholder="Catatan opsional (mis. Cicilan bulan ke-7)"
-              placeholderTextColor={colors.textMuted}
-              style={styles.noteInput}
-            />
-
-            <View style={styles.modalActions}>
-              <SolidButton
-                title="Batal"
-                variant="secondary"
-                onPress={() => setPayOpen(false)}
-                style={{ flex: 0.9 }}
-              />
-              <SolidButton
-                title="Simpan Pembayaran"
-                variant="primary"
-                loading={submitting}
-                onPress={handleRecordPayment}
-                style={{ flex: 1.4 }}
-              />
-            </View>
+        <View style={styles.amountInputRow}>
+          <Text style={styles.rpPrefix}>Rp</Text>
+          <TextInput
+            value={parsedAmount > 0 ? formatRupiah(parsedAmount).replace('Rp ', '') : ''}
+            onChangeText={(raw) => setAmountInput(raw.replace(/[^\d]/g, ''))}
+            keyboardType="number-pad"
+            placeholder="Nominal pembayaran"
+            placeholderTextColor={colors.textMuted}
+            style={styles.amountInput}
+          />
+          <Pressable
+            onPress={() => setAmountInput(String(debt.remaining_amount))}
+            style={styles.fullPayPill}
+          >
+            <Text style={styles.fullPayText}>Lunasi</Text>
           </Pressable>
+        </View>
+
+        <View style={{ gap: spacing.xs }}>
+          <Text style={styles.sheetLabel}>
+            {isPayable ? 'Potong dari Dompet' : 'Masukkan ke Dompet'}
+          </Text>
+          <ScrollView
+            horizontal
+            keyboardShouldPersistTaps="handled"
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={{ gap: spacing.sm, paddingVertical: 2 }}
+          >
+            {wallets.map((w) => {
+              const active = walletId === w.id;
+              return (
+                <Pressable
+                  key={w.id}
+                  onPress={() => setWalletId(w.id)}
+                  style={[styles.walletChip, active && styles.walletChipActive]}
+                >
+                  <AppIcon
+                    name={w.icon}
+                    size={15}
+                    color={active ? colors.ctaText : w.color}
+                  />
+                  <Text
+                    style={[
+                      styles.walletChipText,
+                      active && { color: colors.ctaText },
+                    ]}
+                  >
+                    {w.name}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </ScrollView>
+        </View>
+
+        <Pressable
+          onPress={() => setPayDatePickerOpen(true)}
+          style={styles.dateRow}
+        >
+          <AppIcon name="calendar" size={17} color={colors.textPrimary} />
+          <Text style={styles.dateRowText}>
+            Tanggal: {formatDateChipLabel(paymentDate)}
+          </Text>
+          <AppIcon name="chevron_right" size={16} color={colors.textMuted} />
         </Pressable>
-      </Modal>
+
+        <TextInput
+          value={note}
+          onChangeText={setNote}
+          placeholder="Catatan opsional (mis. Cicilan bulan ke-7)"
+          placeholderTextColor={colors.textMuted}
+          style={styles.noteInput}
+        />
+
+        <View style={styles.modalActions}>
+          <SolidButton
+            title="Batal"
+            variant="secondary"
+            onPress={() => setPayOpen(false)}
+            style={{ flex: 0.9 }}
+          />
+          <SolidButton
+            title="Simpan Pembayaran"
+            variant="primary"
+            loading={submitting}
+            onPress={handleRecordPayment}
+            style={{ flex: 1.4 }}
+          />
+        </View>
+      </BottomSheetModal>
+
+      <DatePickerModal
+        visible={payDatePickerOpen}
+        title="Pilih Tanggal Pembayaran"
+        value={paymentDate}
+        presetMode="past"
+        onClose={() => setPayDatePickerOpen(false)}
+        onSelect={(ymd) => {
+          if (ymd) setPaymentDate(buildLocalIsoForYmd(ymd, paymentDate));
+        }}
+      />
     </SafeAreaView>
   );
 }
@@ -637,6 +661,22 @@ function createStyles(colors: AppThemeColors) {
   },
   walletChipText: {
     fontSize: 12,
+    fontWeight: '700',
+    color: colors.textPrimary,
+  },
+  dateRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm + 2,
+    backgroundColor: colors.surfaceWhite,
+    borderRadius: radius.lg,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.md,
+    boxShadow: shadows.card,
+  },
+  dateRowText: {
+    flex: 1,
+    fontSize: 13,
     fontWeight: '700',
     color: colors.textPrimary,
   },

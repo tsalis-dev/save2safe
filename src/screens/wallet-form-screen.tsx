@@ -1,8 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   Alert,
-  KeyboardAvoidingView,
-  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -15,6 +13,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { AppIcon } from '@/components/app-icon';
+import { KeyboardSafeView } from '@/components/keyboard-safe-view';
 import { SafeVaultCard } from '@/components/safe-vault-card';
 import { ScreenHeader, SolidButton, WhiteCard } from '@/components/ui-primitives';
 import type { WalletType } from '@/db/types';
@@ -39,6 +38,7 @@ import {
 } from '@/theme';
 import { useAppTheme } from '@/theme-context';
 import { formatRupiah, parseRupiahInput } from '@/utils/currency';
+import { toLocalIsoTimestamp } from '@/utils/date-format';
 import { createId } from '@/utils/id';
 
 const WALLET_TYPES: readonly WalletType[] = ['cash', 'bank', 'ewallet', 'savings'];
@@ -115,7 +115,7 @@ export function WalletFormScreen() {
             walletId: id,
             targetBalance: parsedBalance,
             note: 'Penyesuaian saldo dari Edit Dompet',
-            transactionDate: new Date().toISOString(),
+            transactionDate: toLocalIsoTimestamp(),
           });
         }
       } else {
@@ -163,10 +163,7 @@ export function WalletFormScreen() {
         onBack={() => router.back()}
       />
 
-      <KeyboardAvoidingView
-        style={{ flex: 1 }}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      >
+      <KeyboardSafeView>
         <ScrollView
           contentContainerStyle={styles.scrollContent}
           keyboardShouldPersistTaps="handled"
@@ -310,7 +307,7 @@ export function WalletFormScreen() {
             />
           ) : null}
         </ScrollView>
-      </KeyboardAvoidingView>
+      </KeyboardSafeView>
     </SafeAreaView>
   );
 }
@@ -404,13 +401,12 @@ function createStyles(
   },
   colorRow: {
     flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    flexWrap: 'wrap',
     gap: spacing.sm,
   },
   colorSwatch: {
-    flex: 1,
-    height: 44,
+    width: '14.6%',
+    height: 40,
     borderRadius: radius.md,
     borderCurve: 'continuous',
     alignItems: 'center',

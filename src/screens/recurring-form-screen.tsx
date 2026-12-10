@@ -1,9 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Alert,
-  KeyboardAvoidingView,
-  Modal,
-  Platform,
+  Keyboard,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -16,6 +14,9 @@ import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { AppIcon, IconBadge } from '@/components/app-icon';
+import { BottomSheetModal } from '@/components/bottom-sheet-modal';
+import { DatePickerModal } from '@/components/date-picker-modal';
+import { KeyboardSafeView } from '@/components/keyboard-safe-view';
 import { EmptyState, ScreenHeader, SolidButton, WhiteCard } from '@/components/ui-primitives';
 import type { Category, RecurringFrequency, Wallet } from '@/db/types';
 import { listActiveWallets } from '@/services/ledger-service';
@@ -40,25 +41,10 @@ import {
 } from '@/theme';
 import { useAppTheme } from '@/theme-context';
 import { formatRupiah, parseRupiahInput } from '@/utils/currency';
-import { formatShortDateId, toLocalDateKey } from '@/utils/date-format';
+import { formatLongDateId, toLocalDateKey, toLocalIsoTimestamp } from '@/utils/date-format';
 import { createId } from '@/utils/id';
 
 const FREQUENCIES: readonly RecurringFrequency[] = ['weekly', 'monthly', 'yearly', 'daily'];
-const DAYS_1_TO_31 = Array.from({ length: 31 }, (_, i) => i + 1);
-
-function buildNextDateForDay(dayOfMonth: number): string {
-  const now = new Date();
-  const y = now.getFullYear();
-  const m = now.getMonth();
-  const maxThisMonth = new Date(y, m + 1, 0).getDate();
-  const clamped = Math.min(dayOfMonth, maxThisMonth);
-  const candidate = new Date(y, m, clamped);
-  if (candidate.getTime() < new Date(y, m, now.getDate()).getTime()) {
-    const maxNext = new Date(y, m + 2, 0).getDate();
-    return toLocalDateKey(new Date(y, m + 1, Math.min(dayOfMonth, maxNext)).toISOString());
-  }
-  return toLocalDateKey(candidate.toISOString());
-}
 
 export function RecurringFormScreen() {
   const db = useSQLiteContext();
@@ -79,13 +65,14 @@ export function RecurringFormScreen() {
   const [frequency, setFrequency] = useState<RecurringFrequency>('monthly');
   const [dayOfMonth, setDayOfMonth] = useState<number>(() => new Date().getDate());
   const [nextDueDate, setNextDueDate] = useState<string>(() =>
-    toLocalDateKey(new Date().toISOString())
+    toLocalDateKey(toLocalIsoTimestamp())
   );
   const [autoRecord, setAutoRecord] = useState(false); // Default: Konfirmasi 1-Klik!
   const [reminderEnabled, setReminderEnabled] = useState(true);
   const [saving, setSaving] = useState(false);
 
-  const [picker, setPicker] = useState<null | 'wallet' | 'category' | 'day'>(null);
+  const [picker, setPicker] = useState<null | 'wallet' | 'category'>(null);
+  const [datePickerOpen, setDatePickerOpen] = useState(false);
 
   const loadRefs = useCallback(async () => {
     const [wals, cats] = await Promise.all([
@@ -249,10 +236,7 @@ export function RecurringFormScreen() {
           />
         </View>
       ) : (
-        <KeyboardAvoidingView
-          style={{ flex: 1 }}
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        >
+        <KeyboardSafeView>
           <ScrollView
             contentContainerStyle={styles.scrollContent}
             keyboardShouldPersistTaps="handled"
@@ -362,12 +346,15 @@ export function RecurringFormScreen() {
               </View>
 
               <Pressable
-                onPress={() => setPicker('day')}
+                onPress={() => {
+                  Keyboard.dismiss();
+                  setDatePickerOpen(true);
+                }}
                 style={styles.dateBadgeBanner}
               >
                 <AppIcon name="calendar" size={17} color={colors.textOnSolid} />
                 <Text style={styles.dateBadgeText}>
-                  Jatuh tempo berikutnya: {formatShortDateId(nextDueDate)} (Tgl {dayOfMonth}) — Ketuk ubah tanggal
+                  Jatuh tempo berikutnya: {formatLongDateId(nextDueDate)} — Ketuk ubah tanggal
                 </Text>
               </Pressable>
             </View>
@@ -448,112 +435,92 @@ export function RecurringFormScreen() {
               />
             ) : null}
           </ScrollView>
-        </KeyboardAvoidingView>
+        </KeyboardSafeView>
       )}
 
-      {/* Picker Modals */}
-      <Modal
+      {/* Keyboard-Safe Picker Modals */}
+      <BottomSheetModal
         visible={picker !== null}
-        transparent
-        animationType="slide"
-        onRequestClose={() => setPicker(null)}
+        onClose={() => setPicker(null)}
       >
-        <Pressable style={styles.modalBackdrop} onPress={() => setPicker(null)}>
-          <Pressable style={styles.modalSheet} onPress={() => {}}>
-            <View style={styles.sheetHandle} />
+        {picker === 'wallet' ? (
+          <>
+            <Text style={typography.title}>Pilih Dompet</Text>
+            <View style={{ gap: spacing.sm }}>
+              {wallets.map((w) => {
+                const active = w.id === walletId;
+                return (
+                  <Pressable
+                    key={w.id}
+                    onPress={() => {
+                      setWalletId(w.id);
+                      setPicker(null);
+                    }}
+                    style={[styles.pickerRow, active && styles.pickerRowActive]}
+                  >
+                    <IconBadge icon={w.icon} backgroundColor={w.color} size={36} />
+                    <Text
+                      style={[
+                        typography.cardTitle,
+                        { flex: 1 },
+                        active && { color: colors.ctaText },
+                      ]}
+                    >
+                      {w.name}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          </>
+        ) : null}
 
-            {picker === 'wallet' ? (
-              <>
-                <Text style={typography.title}>Pilih Dompet</Text>
-                <View style={{ gap: spacing.sm }}>
-                  {wallets.map((w) => {
-                    const active = w.id === walletId;
-                    return (
-                      <Pressable
-                        key={w.id}
-                        onPress={() => {
-                          setWalletId(w.id);
-                          setPicker(null);
-                        }}
-                        style={[styles.pickerRow, active && styles.pickerRowActive]}
-                      >
-                        <IconBadge icon={w.icon} backgroundColor={w.color} size={36} />
-                        <Text
-                          style={[
-                            typography.cardTitle,
-                            { flex: 1 },
-                            active && { color: colors.ctaText },
-                          ]}
-                        >
-                          {w.name}
-                        </Text>
-                      </Pressable>
-                    );
-                  })}
-                </View>
-              </>
-            ) : null}
+        {picker === 'category' ? (
+          <>
+            <Text style={typography.title}>Pilih Kategori</Text>
+            <View style={{ gap: spacing.sm }}>
+              {matchingCategories.map((c) => {
+                const active = c.id === categoryId;
+                return (
+                  <Pressable
+                    key={c.id}
+                    onPress={() => {
+                      setCategoryId(c.id);
+                      setPicker(null);
+                    }}
+                    style={[styles.pickerRow, active && styles.pickerRowActive]}
+                  >
+                    <IconBadge icon={c.icon} backgroundColor={c.color} size={36} />
+                    <Text
+                      style={[
+                        typography.cardTitle,
+                        { flex: 1 },
+                        active && { color: colors.ctaText },
+                      ]}
+                    >
+                      {c.name}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          </>
+        ) : null}
+      </BottomSheetModal>
 
-            {picker === 'category' ? (
-              <>
-                <Text style={typography.title}>Pilih Kategori</Text>
-                <ScrollView style={{ maxHeight: 340 }} contentContainerStyle={{ gap: spacing.sm }}>
-                  {matchingCategories.map((c) => {
-                    const active = c.id === categoryId;
-                    return (
-                      <Pressable
-                        key={c.id}
-                        onPress={() => {
-                          setCategoryId(c.id);
-                          setPicker(null);
-                        }}
-                        style={[styles.pickerRow, active && styles.pickerRowActive]}
-                      >
-                        <IconBadge icon={c.icon} backgroundColor={c.color} size={36} />
-                        <Text
-                          style={[
-                            typography.cardTitle,
-                            { flex: 1 },
-                            active && { color: colors.ctaText },
-                          ]}
-                        >
-                          {c.name}
-                        </Text>
-                      </Pressable>
-                    );
-                  })}
-                </ScrollView>
-              </>
-            ) : null}
-
-            {picker === 'day' ? (
-              <>
-                <Text style={typography.title}>Pilih Tanggal Jatuh Tempo (1–31)</Text>
-                <View style={styles.dayGrid}>
-                  {DAYS_1_TO_31.map((d) => {
-                    const active = dayOfMonth === d;
-                    return (
-                      <Pressable
-                        key={d}
-                        onPress={() => {
-                          setDayOfMonth(d);
-                          setNextDueDate(buildNextDateForDay(d));
-                          setPicker(null);
-                        }}
-                        style={[styles.dayCell, active && styles.dayCellActive]}
-                      >
-                        <Text style={[styles.dayText, active && styles.dayTextActive]}>
-                          {d}
-                        </Text>
-                      </Pressable>
-                    );
-                  })}
-                </View>
-              </>
-            ) : null}
-          </Pressable>
-        </Pressable>
-      </Modal>
+      <DatePickerModal
+        visible={datePickerOpen}
+        title="Pilih Tanggal Jatuh Tempo"
+        value={nextDueDate}
+        presetMode="future"
+        onClose={() => setDatePickerOpen(false)}
+        onSelect={(ymd) => {
+          if (ymd) {
+            setNextDueDate(ymd);
+            setDayOfMonth(Number(ymd.slice(8, 10)) || 1);
+          }
+        }}
+      />
     </SafeAreaView>
   );
 }

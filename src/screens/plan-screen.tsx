@@ -1,7 +1,6 @@
 import React, { useCallback, useMemo, useState } from 'react';
 import {
   Alert,
-  Modal,
   Platform,
   Pressable,
   RefreshControl,
@@ -16,6 +15,7 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { AppIcon, IconBadge } from '@/components/app-icon';
+import { BottomSheetModal } from '@/components/bottom-sheet-modal';
 import { FadeSlideIn, PressableScale, SegmentedControl } from '@/components/motion';
 import { EmptyState, ScreenHeader, SolidButton, WhiteCard } from '@/components/ui-primitives';
 import type { Wallet } from '@/db/types';
@@ -42,7 +42,7 @@ import {
 } from '@/theme';
 import { useAppTheme } from '@/theme-context';
 import { formatRupiah, parseRupiahInput } from '@/utils/currency';
-import { formatShortDateId, toLocalDateKey } from '@/utils/date-format';
+import { formatShortDateId, toLocalDateKey, toLocalIsoTimestamp } from '@/utils/date-format';
 import { createId } from '@/utils/id';
 
 type PlanSegment = 'recurring' | 'savings' | 'debts';
@@ -86,6 +86,8 @@ export function PlanScreen() {
   const [confirmTarget, setConfirmTarget] = useState<RecurringTemplateView | null>(null);
   const [overrideInput, setOverrideInput] = useState('');
   const [confirming, setConfirming] = useState(false);
+  const [savingsCreateTrigger, setSavingsCreateTrigger] = useState(0);
+  const [debtsCreateTrigger, setDebtsCreateTrigger] = useState(0);
 
   const loadData = useCallback(async () => {
     const todayYmd = toLocalDateKey(new Date().toISOString());
@@ -125,6 +127,7 @@ export function PlanScreen() {
       const res = await confirmRecurringTemplate(db, item.id, {
         transactionId: createId('tx'),
         overrideAmount: customAmount,
+        transactionDate: toLocalIsoTimestamp(),
       });
 
       await scheduleRecurringNotification({
@@ -177,13 +180,21 @@ export function PlanScreen() {
     <SafeAreaView style={styles.safeArea} edges={['top']}>
       <ScreenHeader
         title="Rencana Keuangan"
-        rightIcon={segment === 'recurring' ? 'plus' : 'grocery'}
-        rightLabel={segment === 'recurring' ? 'Tambah jadwal rutin' : 'Pos Budget Bulanan'}
+        rightIcon="plus"
+        rightLabel={
+          segment === 'recurring'
+            ? 'Tambah jadwal rutin'
+            : segment === 'savings'
+              ? 'Tambah target tabungan'
+              : 'Catat hutang atau piutang'
+        }
         onRightPress={() => {
           if (segment === 'recurring') {
             router.push('/recurring/form');
+          } else if (segment === 'savings') {
+            setSavingsCreateTrigger((n) => n + 1);
           } else {
-            router.push('/budgets');
+            setDebtsCreateTrigger((n) => n + 1);
           }
         }}
       />
@@ -374,6 +385,7 @@ export function PlanScreen() {
               goals={savingsGoals}
               wallets={wallets}
               onRefresh={loadData}
+              externalCreateTrigger={savingsCreateTrigger}
             />
           </FadeSlideIn>
         ) : (
@@ -382,64 +394,57 @@ export function PlanScreen() {
               overview={debtsOverview}
               wallets={wallets}
               onRefresh={loadData}
+              externalCreateTrigger={debtsCreateTrigger}
             />
           </FadeSlideIn>
         )}
       </ScrollView>
 
-      {/* Edit Actual Amount Before Confirming Modal */}
-      <Modal
+      {/* Edit Actual Amount Before Confirming Keyboard-Safe Modal */}
+      <BottomSheetModal
         visible={confirmTarget !== null}
-        transparent
-        animationType="slide"
-        onRequestClose={() => setConfirmTarget(null)}
+        onClose={() => setConfirmTarget(null)}
       >
-        <Pressable style={styles.modalBackdrop} onPress={() => setConfirmTarget(null)}>
-          <Pressable style={styles.modalSheet} onPress={() => {}}>
-            <View style={styles.sheetHandle} />
-            <Text style={typography.title}>Ubah Nominal & Konfirmasi</Text>
-            <Text style={typography.subtext}>
-              {confirmTarget?.title} • Dompet {confirmTarget?.wallet_name}
-            </Text>
+        <Text style={typography.title}>Ubah Nominal & Konfirmasi</Text>
+        <Text style={typography.subtext}>
+          {confirmTarget?.title} • Dompet {confirmTarget?.wallet_name}
+        </Text>
 
-            <View style={styles.amountInputRow}>
-              <Text style={styles.rpPrefix}>Rp</Text>
-              <TextInput
-                value={parsedOverride > 0 ? formatRupiah(parsedOverride).replace('Rp ', '') : ''}
-                onChangeText={(raw) => setOverrideInput(raw.replace(/[^\d]/g, ''))}
-                keyboardType="number-pad"
-                placeholder="Nominal tagihan sebenarnya"
-                placeholderTextColor={colors.textMuted}
-                style={styles.amountInput}
-                autoFocus
-              />
-            </View>
+        <View style={styles.amountInputRow}>
+          <Text style={styles.rpPrefix}>Rp</Text>
+          <TextInput
+            value={parsedOverride > 0 ? formatRupiah(parsedOverride).replace('Rp ', '') : ''}
+            onChangeText={(raw) => setOverrideInput(raw.replace(/[^\d]/g, ''))}
+            keyboardType="number-pad"
+            placeholder="Nominal tagihan sebenarnya"
+            placeholderTextColor={colors.textMuted}
+            style={styles.amountInput}
+          />
+        </View>
 
-            <View style={styles.modalActions}>
-              <SolidButton
-                title="Batal"
-                variant="secondary"
-                onPress={() => setConfirmTarget(null)}
-                style={{ flex: 0.9 }}
-              />
-              <SolidButton
-                title="Konfirmasi Sekarang"
-                variant="primary"
-                loading={confirming}
-                onPress={() => {
-                  if (!confirmTarget) return;
-                  if (parsedOverride <= 0) {
-                    Alert.alert('Nominal Tidak Valid', 'Masukkan nominal lebih dari Rp 0.');
-                    return;
-                  }
-                  handleConfirmDirect(confirmTarget, parsedOverride);
-                }}
-                style={{ flex: 1.4 }}
-              />
-            </View>
-          </Pressable>
-        </Pressable>
-      </Modal>
+        <View style={styles.modalActions}>
+          <SolidButton
+            title="Batal"
+            variant="secondary"
+            onPress={() => setConfirmTarget(null)}
+            style={{ flex: 0.9 }}
+          />
+          <SolidButton
+            title="Konfirmasi Sekarang"
+            variant="primary"
+            loading={confirming}
+            onPress={() => {
+              if (!confirmTarget) return;
+              if (parsedOverride <= 0) {
+                Alert.alert('Nominal Tidak Valid', 'Masukkan nominal lebih dari Rp 0.');
+                return;
+              }
+              handleConfirmDirect(confirmTarget, parsedOverride);
+            }}
+            style={{ flex: 1.4 }}
+          />
+        </View>
+      </BottomSheetModal>
     </SafeAreaView>
   );
 }

@@ -51,7 +51,7 @@ import {
 import { useAppTheme } from '@/theme-context';
 import { formatRupiah } from '@/utils/currency';
 import { getCycleRange } from '@/utils/cycle-date';
-import { toLocalDateKey } from '@/utils/date-format';
+import { toLocalDateKey, toLocalIsoTimestamp } from '@/utils/date-format';
 import { createId } from '@/utils/id';
 
 interface QuickActionItem {
@@ -141,6 +141,7 @@ export function HomeScreen() {
     try {
       const res = await confirmRecurringTemplate(db, item.id, {
         transactionId: createId('tx'),
+        transactionDate: toLocalIsoTimestamp(),
       });
       await scheduleRecurringNotification({ ...item, next_due_date: res.nextDueDate });
       if (Platform.OS !== 'web') {

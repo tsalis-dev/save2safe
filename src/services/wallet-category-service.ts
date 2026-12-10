@@ -161,7 +161,7 @@ export async function listWalletsWithSummary(
   cycleStartIso: string,
   cycleEndIso: string
 ): Promise<WalletsOverviewSummary> {
-  const startPrefix = `${cycleStartIso.slice(0, 10)}T00:00:00.000Z`;
+  const startPrefix = `${cycleStartIso.slice(0, 10)}T00:00:00.000`;
   const endPrefix = `${cycleEndIso.slice(0, 10)}T23:59:59.999Z`;
 
   const wallets = await db.getAllAsync<Wallet>(
@@ -399,7 +399,7 @@ export async function queryTransactions(
 
   if (filter.startDate) {
     clauses.push('t.transaction_date >= ?');
-    params.push(`${filter.startDate.slice(0, 10)}T00:00:00.000Z`);
+    params.push(`${filter.startDate.slice(0, 10)}T00:00:00.000`);
   }
 
   if (filter.endDate) {

@@ -138,4 +138,41 @@ describe('savings-service (TDD)', () => {
     const overview = await listSavingsGoals(db);
     expect(overview.goals).toHaveLength(0);
   });
+
+  it('handles same-wallet allocation and archived linked-wallet fallback without error', async () => {
+    await createSavingsGoal(db, {
+      id: 'goal-same',
+      name: 'Dana Sekolah',
+      targetAmount: 2_000_000,
+      linkedWalletId: 'w-vault',
+      icon: 'education',
+      color: '#248AF0',
+    });
+
+    // Deposit choosing the SAME wallet as linked_wallet_id -> internal allocation, no double transfer
+    const depSame = await contributeToSavingsGoal(db, {
+      entryId: 'se-same-1',
+      transactionId: 'tx-same-1',
+      goalId: 'goal-same',
+      amount: 500_000,
+      sourceWalletId: 'w-vault',
+      entryDate: '2026-12-10T08:00:00.000',
+    });
+    expect(depSame.current_amount).toBe(500_000);
+    expect((await getWalletById(db, 'w-vault'))?.balance).toBe(0);
+
+    // Archive the linked wallet -> subsequent deposit from w-bank falls back safely to expense
+    await db.runAsync('UPDATE wallets SET is_archived = 1 WHERE id = ?', 'w-vault');
+
+    const depFallback = await contributeToSavingsGoal(db, {
+      entryId: 'se-fb-1',
+      transactionId: 'tx-fb-1',
+      goalId: 'goal-same',
+      amount: 400_000,
+      sourceWalletId: 'w-bank',
+      entryDate: '2026-12-11T08:00:00.000',
+    });
+    expect(depFallback.current_amount).toBe(900_000);
+    expect((await getWalletById(db, 'w-bank'))?.balance).toBe(9_600_000);
+  });
 });

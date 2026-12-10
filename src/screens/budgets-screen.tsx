@@ -1,7 +1,6 @@
 import React, { useCallback, useMemo, useState } from 'react';
 import {
   Alert,
-  Modal,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -14,6 +13,7 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { AppIcon, IconBadge } from '@/components/app-icon';
+import { BottomSheetModal } from '@/components/bottom-sheet-modal';
 import { AnimatedProgressBar, FadeSlideIn } from '@/components/motion';
 import { EmptyState, ScreenHeader, SolidButton } from '@/components/ui-primitives';
 import type { Category } from '@/db/types';
@@ -304,102 +304,95 @@ export function BudgetsScreen() {
         />
       </ScrollView>
 
-      {/* Add / Edit Budget Modal Sheet */}
-      <Modal
+      {/* Add / Edit Budget Keyboard-Safe Modal Sheet */}
+      <BottomSheetModal
         visible={modalOpen}
-        transparent
-        animationType="slide"
-        onRequestClose={() => setModalOpen(false)}
+        onClose={() => setModalOpen(false)}
       >
-        <Pressable style={styles.modalBackdrop} onPress={() => setModalOpen(false)}>
-          <Pressable style={styles.modalSheet} onPress={() => {}}>
-            <View style={styles.sheetHandle} />
-            <Text style={typography.title}>
-              {editingItem ? `Edit Budget ${editingItem.categoryName}` : 'Atur Pos Budget Baru'}
-            </Text>
+        <Text style={typography.title}>
+          {editingItem ? `Edit Budget ${editingItem.categoryName}` : 'Atur Pos Budget Baru'}
+        </Text>
 
-            {!editingItem ? (
-              <View style={{ gap: spacing.xs }}>
-                <Text style={styles.sheetLabel}>Pilih Kategori Pengeluaran</Text>
-                <ScrollView
-                  horizontal
-                  showsHorizontalScrollIndicator={false}
-                  contentContainerStyle={{ gap: spacing.sm, paddingVertical: spacing.xs }}
-                >
-                  {expenseCategories.map((cat) => {
-                    const active = cat.id === selectedCategoryId;
-                    return (
-                      <Pressable
-                        key={cat.id}
-                        onPress={() => setSelectedCategoryId(cat.id)}
-                        style={[
-                          styles.catPill,
-                          active && { backgroundColor: cat.color },
-                        ]}
-                      >
-                        <AppIcon
-                          name={cat.icon}
-                          size={15}
-                          color={active ? colors.textOnSolid : cat.color}
-                        />
-                        <Text
-                          style={[
-                            styles.catPillText,
-                            active && { color: colors.textOnSolid },
-                          ]}
-                        >
-                          {cat.name}
-                        </Text>
-                      </Pressable>
-                    );
-                  })}
-                </ScrollView>
-              </View>
-            ) : null}
+        {!editingItem ? (
+          <View style={{ gap: spacing.xs }}>
+            <Text style={styles.sheetLabel}>Pilih Kategori Pengeluaran</Text>
+            <ScrollView
+              horizontal
+              keyboardShouldPersistTaps="handled"
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={{ gap: spacing.sm, paddingVertical: spacing.xs }}
+            >
+              {expenseCategories.map((cat) => {
+                const active = cat.id === selectedCategoryId;
+                return (
+                  <Pressable
+                    key={cat.id}
+                    onPress={() => setSelectedCategoryId(cat.id)}
+                    style={[
+                      styles.catPill,
+                      active && { backgroundColor: cat.color },
+                    ]}
+                  >
+                    <AppIcon
+                      name={cat.icon}
+                      size={15}
+                      color={active ? colors.textOnSolid : cat.color}
+                    />
+                    <Text
+                      style={[
+                        styles.catPillText,
+                        active && { color: colors.textOnSolid },
+                      ]}
+                    >
+                      {cat.name}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </ScrollView>
+          </View>
+        ) : null}
 
-            <View style={{ gap: spacing.xs }}>
-              <Text style={styles.sheetLabel}>Batas Anggaran per Siklus (Rp)</Text>
-              <View style={styles.amountInputRow}>
-                <Text style={styles.rpPrefix}>Rp</Text>
-                <TextInput
-                  value={parsedLimit > 0 ? formatRupiah(parsedLimit).replace('Rp ', '') : ''}
-                  onChangeText={(raw) => setLimitInput(raw.replace(/[^\d]/g, ''))}
-                  keyboardType="number-pad"
-                  placeholder="Contoh: 2.500.000"
-                  placeholderTextColor={colors.textMuted}
-                  style={styles.amountInput}
-                  autoFocus
-                />
-              </View>
-            </View>
+        <View style={{ gap: spacing.xs }}>
+          <Text style={styles.sheetLabel}>Batas Anggaran per Siklus (Rp)</Text>
+          <View style={styles.amountInputRow}>
+            <Text style={styles.rpPrefix}>Rp</Text>
+            <TextInput
+              value={parsedLimit > 0 ? formatRupiah(parsedLimit).replace('Rp ', '') : ''}
+              onChangeText={(raw) => setLimitInput(raw.replace(/[^\d]/g, ''))}
+              keyboardType="number-pad"
+              placeholder="Contoh: 2.500.000"
+              placeholderTextColor={colors.textMuted}
+              style={styles.amountInput}
+            />
+          </View>
+        </View>
 
-            <View style={styles.modalActions}>
-              {editingItem ? (
-                <SolidButton
-                  title="Hapus"
-                  variant="danger"
-                  onPress={() => handleDelete(editingItem)}
-                  style={{ flex: 0.85 }}
-                />
-              ) : (
-                <SolidButton
-                  title="Batal"
-                  variant="secondary"
-                  onPress={() => setModalOpen(false)}
-                  style={{ flex: 0.85 }}
-                />
-              )}
-              <SolidButton
-                title="Simpan Budget"
-                variant="primary"
-                loading={saving}
-                onPress={handleSave}
-                style={{ flex: 1.4 }}
-              />
-            </View>
-          </Pressable>
-        </Pressable>
-      </Modal>
+        <View style={styles.modalActions}>
+          {editingItem ? (
+            <SolidButton
+              title="Hapus"
+              variant="danger"
+              onPress={() => handleDelete(editingItem)}
+              style={{ flex: 0.85 }}
+            />
+          ) : (
+            <SolidButton
+              title="Batal"
+              variant="secondary"
+              onPress={() => setModalOpen(false)}
+              style={{ flex: 0.85 }}
+            />
+          )}
+          <SolidButton
+            title="Simpan Budget"
+            variant="primary"
+            loading={saving}
+            onPress={handleSave}
+            style={{ flex: 1.4 }}
+          />
+        </View>
+      </BottomSheetModal>
     </SafeAreaView>
   );
 }

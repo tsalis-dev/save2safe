@@ -117,7 +117,7 @@ export async function getMonthlyBudgetsSummary(
   cycleStartDay: number
 ): Promise<MonthlyBudgetsSummary> {
   const cycle = getCycleRange(referenceDate, cycleStartDay);
-  const startPrefix = `${cycle.start}T00:00:00.000Z`;
+  const startPrefix = `${cycle.start}T00:00:00.000`;
   const endPrefix = `${cycle.end}T23:59:59.999Z`;
 
   const rows = await db.getAllAsync<{

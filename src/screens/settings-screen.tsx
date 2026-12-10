@@ -2,7 +2,6 @@ import React, { useCallback, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
-  Modal,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -10,10 +9,12 @@ import {
   Text,
   View,
 } from 'react-native';
+import Constants from 'expo-constants';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { AppIcon, IconBadge } from '@/components/app-icon';
+import { BottomSheetModal } from '@/components/bottom-sheet-modal';
 import { FadeSlideIn, PressableScale, SegmentedControl } from '@/components/motion';
 import { ScreenHeader, SolidButton } from '@/components/ui-primitives';
 import { evaluateBackupReminder } from '@/services/backup-archive';
@@ -367,7 +368,9 @@ export function SettingsScreen() {
             <AppIcon name="safe_shield" size={20} color={colors.textOnSolid} />
           </View>
           <View style={{ flex: 1, gap: 2 }}>
-            <Text style={styles.offlineTitle}>save2safe v1.0 • 100% Lokal / Offline</Text>
+            <Text style={styles.offlineTitle}>
+              save2safe v{Constants.expoConfig?.version ?? '1.1.0'} • 100% Lokal / Offline
+            </Text>
             <Text style={styles.offlineSub}>
               Seluruh data keuangan & foto struk tersimpan aman di memori HP tanpa server.
             </Text>
@@ -376,63 +379,56 @@ export function SettingsScreen() {
       </ScrollView>
 
       {/* Payday Cycle Start Day (1..31) Selector Modal */}
-      <Modal
+      <BottomSheetModal
         visible={cycleModalOpen}
-        transparent
-        animationType="slide"
-        onRequestClose={() => setCycleModalOpen(false)}
+        onClose={() => setCycleModalOpen(false)}
       >
-        <Pressable style={styles.modalBackdrop} onPress={() => setCycleModalOpen(false)}>
-          <Pressable style={styles.modalSheet} onPress={() => {}}>
-            <View style={styles.sheetHandle} />
-            <Text style={typography.title}>Tanggal Awal Siklus Bulanan</Text>
-            <Text style={typography.subtext}>
-              Sesuaikan dengan tanggal gajian (misal tgl 1, 25, atau 28). Semua laporan arus kas & budget akan mengikuti siklus ini.
-            </Text>
+        <Text style={typography.title}>Tanggal Awal Siklus Bulanan</Text>
+        <Text style={typography.subtext}>
+          Sesuaikan dengan tanggal gajian (misal tgl 1, 25, atau 28). Semua laporan arus kas & budget akan mengikuti siklus ini.
+        </Text>
 
-            {/* Live Preview Pill */}
-            <View style={styles.previewBanner}>
-              <Text style={styles.previewLabel}>Pratinjau Siklus Berjalan:</Text>
-              <Text style={styles.previewValue}>{previewRange.label}</Text>
-            </View>
+        {/* Live Preview Pill */}
+        <View style={styles.previewBanner}>
+          <Text style={styles.previewLabel}>Pratinjau Siklus Berjalan:</Text>
+          <Text style={styles.previewValue}>{previewRange.label}</Text>
+        </View>
 
-            {/* 1..31 Grid */}
-            <View style={styles.dayGrid}>
-              {DAYS_1_TO_31.map((day) => {
-                const active = draftDay === day;
-                return (
-                  <Pressable
-                    key={day}
-                    accessibilityRole="button"
-                    accessibilityLabel={`Tanggal ${day}`}
-                    onPress={() => setDraftDay(day)}
-                    style={[styles.dayCell, active && styles.dayCellActive]}
-                  >
-                    <Text style={[styles.dayText, active && styles.dayTextActive]}>
-                      {day}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </View>
+        {/* 1..31 Grid */}
+        <View style={styles.dayGrid}>
+          {DAYS_1_TO_31.map((day) => {
+            const active = draftDay === day;
+            return (
+              <Pressable
+                key={day}
+                accessibilityRole="button"
+                accessibilityLabel={`Tanggal ${day}`}
+                onPress={() => setDraftDay(day)}
+                style={[styles.dayCell, active && styles.dayCellActive]}
+              >
+                <Text style={[styles.dayText, active && styles.dayTextActive]}>
+                  {day}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
 
-            <View style={styles.modalActions}>
-              <SolidButton
-                title="Batal"
-                variant="secondary"
-                onPress={() => setCycleModalOpen(false)}
-                style={{ flex: 1 }}
-              />
-              <SolidButton
-                title={`Simpan (Tgl ${draftDay})`}
-                variant="primary"
-                onPress={handleSaveCycleDay}
-                style={{ flex: 1.4 }}
-              />
-            </View>
-          </Pressable>
-        </Pressable>
-      </Modal>
+        <View style={styles.modalActions}>
+          <SolidButton
+            title="Batal"
+            variant="secondary"
+            onPress={() => setCycleModalOpen(false)}
+            style={{ flex: 1 }}
+          />
+          <SolidButton
+            title={`Simpan (Tgl ${draftDay})`}
+            variant="primary"
+            onPress={handleSaveCycleDay}
+            style={{ flex: 1.4 }}
+          />
+        </View>
+      </BottomSheetModal>
     </SafeAreaView>
   );
 }

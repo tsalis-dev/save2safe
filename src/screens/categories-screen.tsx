@@ -1,7 +1,6 @@
 import React, { useCallback, useMemo, useState } from 'react';
 import {
   Alert,
-  Modal,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -18,6 +17,7 @@ import {
   SELECTABLE_CATEGORY_ICONS,
   type AppIconName,
 } from '@/components/app-icon';
+import { BottomSheetModal } from '@/components/bottom-sheet-modal';
 import { SegmentedControl } from '@/components/motion';
 import { ScreenHeader, SolidButton, WhiteCard } from '@/components/ui-primitives';
 import type { Category, CategoryKind } from '@/db/types';
@@ -116,6 +116,13 @@ export function CategoriesScreen() {
   };
 
   const handleArchive = (cat: Category) => {
+    if (categories.length <= 1) {
+      Alert.alert(
+        'Tidak Dapat Diarsipkan',
+        'Minimal harus ada 1 kategori aktif agar pencatatan transaksi tetap berjalan.'
+      );
+      return;
+    }
     Alert.alert(
       'Arsipkan Kategori?',
       `Kategori "${cat.name}" tidak akan muncul pada form input baru, namun riwayat transaksi lama tetap tersimpan rapi.`,
@@ -189,103 +196,111 @@ export function CategoriesScreen() {
         />
       </ScrollView>
 
-      {/* Add / Edit Category Modal Sheet */}
-      <Modal
+      {/* Add / Edit Category Keyboard-Safe Modal Sheet */}
+      <BottomSheetModal
         visible={modalOpen}
-        transparent
-        animationType="slide"
-        onRequestClose={() => setModalOpen(false)}
+        onClose={() => setModalOpen(false)}
       >
-        <Pressable style={styles.modalBackdrop} onPress={() => setModalOpen(false)}>
-          <Pressable style={styles.modalSheet} onPress={() => {}}>
-            <View style={styles.sheetHandle} />
-            <View style={styles.modalHeaderRow}>
-              <IconBadge icon={selectedIcon} backgroundColor={selectedColor} size={46} />
-              <View style={{ flex: 1 }}>
-                <Text style={typography.title}>
-                  {editingCat ? 'Edit Kategori' : 'Kategori Baru'}
-                </Text>
-                <Text style={typography.subtext}>
-                  {kind === 'expense' ? 'Kategori Pengeluaran' : 'Kategori Pemasukan'}
-                </Text>
-              </View>
-            </View>
+        <View style={styles.modalHeaderRow}>
+          <IconBadge icon={selectedIcon} backgroundColor={selectedColor} size={46} />
+          <View style={{ flex: 1 }}>
+            <Text style={typography.title}>
+              {editingCat ? 'Edit Kategori' : 'Kategori Baru'}
+            </Text>
+            <Text style={typography.subtext}>
+              {kind === 'expense' ? 'Kategori Pengeluaran' : 'Kategori Pemasukan'}
+            </Text>
+          </View>
+        </View>
 
-            <TextInput
-              value={name}
-              onChangeText={setName}
-              placeholder="Nama kategori (mis. Susu Anak, Arisan)"
-              placeholderTextColor={colors.textMuted}
-              style={styles.textInput}
-              maxLength={36}
+        <TextInput
+          value={name}
+          onChangeText={setName}
+          placeholder="Nama kategori (mis. Susu Anak, Arisan)"
+          placeholderTextColor={colors.textMuted}
+          style={styles.textInput}
+          maxLength={36}
+        />
+
+        <Text style={styles.sheetLabel}>
+          Pilih Warna Solid ({CATEGORY_SOLID_COLORS.length} Warna)
+        </Text>
+        <View style={styles.swatchGrid}>
+          {CATEGORY_SOLID_COLORS.map((hex) => {
+            const active = selectedColor.toLowerCase() === hex.toLowerCase();
+            return (
+              <Pressable
+                key={hex}
+                onPress={() => setSelectedColor(hex)}
+                style={[styles.swatch, { backgroundColor: hex }]}
+              >
+                {active ? <AppIcon name="check" size={16} color={colors.textOnSolid} strokeWidth={2.6} /> : null}
+              </Pressable>
+            );
+          })}
+        </View>
+
+        <Text style={styles.sheetLabel}>
+          Pilih Ikon Vektor SVG ({SELECTABLE_CATEGORY_ICONS.length} Ikon)
+        </Text>
+        <View style={styles.iconGrid}>
+          {SELECTABLE_CATEGORY_ICONS.map((item) => {
+            const active = selectedIcon === item.key;
+            return (
+              <Pressable
+                key={item.key}
+                accessibilityRole="button"
+                accessibilityLabel={`Ikon ${item.label}`}
+                onPress={() => setSelectedIcon(item.key)}
+                style={[
+                  styles.iconChoice,
+                  active && { backgroundColor: selectedColor },
+                ]}
+              >
+                <AppIcon
+                  name={item.key}
+                  size={20}
+                  color={active ? colors.textOnSolid : colors.textPrimary}
+                />
+                <Text
+                  style={[
+                    styles.iconChoiceLabel,
+                    active && { color: colors.textOnSolid },
+                  ]}
+                  numberOfLines={1}
+                >
+                  {item.label}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+
+        <View style={styles.modalActions}>
+          {editingCat ? (
+            <SolidButton
+              title="Arsipkan"
+              variant="danger"
+              onPress={() => handleArchive(editingCat)}
+              style={{ flex: 0.9 }}
             />
-
-            <Text style={styles.sheetLabel}>Pilih Warna Solid</Text>
-            <View style={styles.swatchRow}>
-              {CATEGORY_SOLID_COLORS.map((hex) => {
-                const active = selectedColor === hex;
-                return (
-                  <Pressable
-                    key={hex}
-                    onPress={() => setSelectedColor(hex)}
-                    style={[styles.swatch, { backgroundColor: hex }]}
-                  >
-                    {active ? <AppIcon name="check" size={16} color={colors.textOnSolid} /> : null}
-                  </Pressable>
-                );
-              })}
-            </View>
-
-            <Text style={styles.sheetLabel}>Pilih Ikon Vektor SVG</Text>
-            <View style={styles.iconGrid}>
-              {SELECTABLE_CATEGORY_ICONS.map((item) => {
-                const active = selectedIcon === item.key;
-                return (
-                  <Pressable
-                    key={item.key}
-                    onPress={() => setSelectedIcon(item.key)}
-                    style={[
-                      styles.iconChoice,
-                      active && { backgroundColor: selectedColor },
-                    ]}
-                  >
-                    <AppIcon
-                      name={item.key}
-                      size={20}
-                      color={active ? colors.textOnSolid : colors.textPrimary}
-                    />
-                  </Pressable>
-                );
-              })}
-            </View>
-
-            <View style={styles.modalActions}>
-              {editingCat ? (
-                <SolidButton
-                  title="Arsipkan"
-                  variant="danger"
-                  onPress={() => handleArchive(editingCat)}
-                  style={{ flex: 0.9 }}
-                />
-              ) : (
-                <SolidButton
-                  title="Batal"
-                  variant="secondary"
-                  onPress={() => setModalOpen(false)}
-                  style={{ flex: 0.9 }}
-                />
-              )}
-              <SolidButton
-                title="Simpan"
-                variant="primary"
-                loading={saving}
-                onPress={handleSave}
-                style={{ flex: 1.3 }}
-              />
-            </View>
-          </Pressable>
-        </Pressable>
-      </Modal>
+          ) : (
+            <SolidButton
+              title="Batal"
+              variant="secondary"
+              onPress={() => setModalOpen(false)}
+              style={{ flex: 0.9 }}
+            />
+          )}
+          <SolidButton
+            title="Simpan"
+            variant="primary"
+            loading={saving}
+            onPress={handleSave}
+            style={{ flex: 1.3 }}
+          />
+        </View>
+      </BottomSheetModal>
     </SafeAreaView>
   );
 }
@@ -381,12 +396,13 @@ function createStyles(colors: AppThemeColors) {
     fontWeight: '700',
     color: colors.textSecondary,
   },
-  swatchRow: {
+  swatchGrid: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: spacing.sm,
   },
   swatch: {
-    flex: 1,
+    width: '14.6%',
     height: 36,
     borderRadius: radius.sm + 2,
     alignItems: 'center',
@@ -395,16 +411,23 @@ function createStyles(colors: AppThemeColors) {
   iconGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: spacing.sm,
+    gap: spacing.xs + 2,
   },
   iconChoice: {
-    width: 44,
-    height: 44,
+    width: '23.3%',
+    paddingVertical: spacing.sm + 1,
+    paddingHorizontal: 4,
     borderRadius: radius.md,
     backgroundColor: colors.surfaceWhite,
     alignItems: 'center',
     justifyContent: 'center',
+    gap: 4,
     boxShadow: shadows.card,
+  },
+  iconChoiceLabel: {
+    fontSize: 10,
+    fontWeight: '600',
+    color: colors.textSecondary,
   },
   modalActions: {
     flexDirection: 'row',

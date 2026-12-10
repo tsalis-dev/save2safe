@@ -192,7 +192,7 @@ export async function getAnalyticsReport(
   const cashflow = await getCycleCashflowSummary(db, cycle.start, cycle.end);
   const safeMeter = calculateSafeMeter(cashflow.totalIncome, cashflow.totalExpense);
 
-  const startPrefix = `${cycle.start}T00:00:00.000Z`;
+  const startPrefix = `${cycle.start}T00:00:00.000`;
   const endPrefix = `${cycle.end}T23:59:59.999Z`;
 
   // 1. Expense breakdown by category
@@ -306,7 +306,7 @@ export async function getWalletDailyExpenseTrend(
   cycleStartIso: string,
   cycleEndIso: string
 ): Promise<WalletDailyExpenseTrend> {
-  const startPrefix = `${cycleStartIso.slice(0, 10)}T00:00:00.000Z`;
+  const startPrefix = `${cycleStartIso.slice(0, 10)}T00:00:00.000`;
   const endPrefix = `${cycleEndIso.slice(0, 10)}T23:59:59.999Z`;
 
   const rows = await db.getAllAsync<{
