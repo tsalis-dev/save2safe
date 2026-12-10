@@ -334,3 +334,38 @@
 
 ### Langkah Berikutnya (Next Action)
 - Masuk **Fase 5**: Membangun modul **Pos Budget Bulanan** per kategori (`Aman <75%`, `Waspada 75–99%`, `Overbudget >=100%`) dan engine **Tagihan & Transaksi Rutin** (mode default Notifikasi Pengingat Lokal `expo-notifications` + kartu Konfirmasi 1-Klik ubah nominal di Beranda, serta opsi Catat Otomatis).
+
+
+---
+
+## [2026-12-10] Sesi 2 (Lanjutan 3) — Modul Pos Budget Bulanan, Tagihan Rutin, & Pengingat Notifikasi Lokal (Fase 5 Selesai)
+
+### Ringkasan Pekerjaan
+1. **Modul Pos Budget Bulanan (TDD & UI V3.3)**:
+   - `src/services/budget-service.ts` + `.test.ts`: Upsert & hapus pos budget per kategori pengeluaran, perhitungan terpakai vs batas anggaran mengikuti siklus gajian fleksibel (`cycle_start_day`), serta klasifikasi status visual (`Aman <75%`, `Waspada 75–99%`, `Overbudget >=100%`).
+   - `src/screens/budgets-screen.tsx` (`/budgets`): Hero solid Charcoal total pemakaian anggaran, grid 2×2 kartu budget putih dengan progress bar berwarna sesuai status, banner solid Indigo pengingat siklus gajian fleksibel, serta modal tambah/edit/hapus pos budget.
+2. **Engine Tagihan & Transaksi Rutin + Notifikasi Lokal Offline (`expo-notifications`)**:
+   - Memasang `expo-notifications` dan mendaftarkannya di `app.json`.
+   - `src/services/recurring-service.ts` + `.test.ts`: CRUD jadwal rutin (`daily`, `weekly`, `monthly` dengan *clamping* akhir bulan pendek, `yearly`), mekanisme **Konfirmasi 1-Klik** dengan nominal yang bisa diubah sebelum potong saldo secara atomik (`confirmRecurringTemplate`), lewati 1 siklus (`skipRecurringTemplate`), serta pemroses idempoten **Catat Otomatis** (`processAutoRecordRecurring`).
+   - `src/services/notification-service.ts`: Penjadwalan pengingat notifikasi lokal offline (pukul 08:00 pada H-1 jatuh tempo) tanpa server, dengan kanal Android khusus `save2safe-reminders`.
+3. **Layar Rencana Keuangan, Form Jadwal Rutin, & Banner Konfirmasi 1-Klik di Beranda**:
+   - `src/screens/plan-screen.tsx` (`/(tabs)/plan`): Switcher 3 segmen (`Tagihan Rutin` / `Tabungan` / `Hutang/Cicilan`), kartu solid Warm Terracotta `Menunggu Konfirmasi` lengkap dengan tombol `Konfirmasi Bayar`, `Ubah Nominal`, & `Lewati periode ini`, serta daftar `Jadwal Rutin Berikutnya`.
+   - `src/screens/recurring-form-screen.tsx` (`/recurring/form`): Form lengkap tambah/edit tagihan & pemasukan rutin dengan kartu pilihan mode pemrosesan (*Notifikasi + Konfirmasi 1-Klik* default vs *Catat Otomatis*) dan toggle notifikasi lokal H-1.
+   - `src/screens/home-screen.tsx`: Menjalankan pemrosesan otomatis saat fokus, menampilkan banner solid Terracotta `TAGIHAN JATUH TEMPO` dengan tombol `Konfirmasi 1-Klik` langsung di Beranda, dan memperbarui 4 aksi cepat (`Transfer`, `Budget`, `Tagihan`, `Pengaturan`). Menghapus `placeholder-tab-screen.tsx` karena seluruh 4 tab dock kini memiliki layar nyata.
+
+### Hasil Verifikasi
+- `npm run typecheck` (`tsc --noEmit`): **PASS (0 error)**.
+- `npx @expo/agent-cli typecheck`: **PASS (0 error)**.
+- `npm test` (`jest`): **PASS — 9/9 test suites, 46/46 tests lulus** (termasuk 7 unit test baru di `budget-service.test.ts` & `recurring-service.test.ts`).
+
+### File Utama yang Dibuat / Diubah
+- `app.json`, `package.json`, `package-lock.json`
+- `src/services/budget-service.ts`, `src/services/budget-service.test.ts`
+- `src/services/recurring-service.ts`, `src/services/recurring-service.test.ts`
+- `src/services/notification-service.ts`
+- `src/screens/budgets-screen.tsx`, `src/screens/plan-screen.tsx`, `src/screens/recurring-form-screen.tsx`, `src/screens/home-screen.tsx`, `src/screens/analytics-screen.tsx`
+- `src/app/budgets.tsx`, `src/app/recurring/form.tsx`, `src/app/(tabs)/plan.tsx`, `src/app/_layout.tsx`
+- `docs/ROADMAP.md`, `README.md`, `docs/PROGRESS_LOG.md`
+
+### Langkah Berikutnya (Next Action)
+- Masuk **Fase 6**: Membangun modul **Target Tabungan & Dana Darurat** (`savings_goals` + `savings_entries` terhubung saldo dompet) dan modul **Catatan Hutang, Piutang & Cicilan** (`debts` + `debt_payments` bertahap terhubung dompet + pengingat jatuh tempo) pada tab **Rencana Keuangan**.

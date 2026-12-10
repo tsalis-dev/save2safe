@@ -38,6 +38,8 @@ export default function RootLayout() {
             <Stack.Screen name="wallet/[id]" />
             <Stack.Screen name="categories" />
             <Stack.Screen name="settings" />
+            <Stack.Screen name="budgets" />
+            <Stack.Screen name="recurring/form" />
           </Stack>
         </SQLiteProvider>
       </SafeAreaProvider>

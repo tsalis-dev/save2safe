@@ -34,7 +34,7 @@ Seluruh perencanaan, spesifikasi, aturan kerja AI Agent, dan log eksekusi terdok
 - [x] **Fase 2**: Scaffolding Expo, Database SQLite & Core Financial Engine (TDD)
 - [x] **Fase 3**: Komponen UI, Multi-Dompet & Input Transaksi (+ Foto Struk)
 - [x] **Fase 4**: Beranda (Dashboard) & Laporan Visual Bulanan
-- [ ] **Fase 5**: Pos Budget Bulanan & Tagihan Rutin (+ Notifikasi Lokal)
+- [x] **Fase 5**: Pos Budget Bulanan & Tagihan Rutin (+ Notifikasi Lokal)
 - [ ] **Fase 6**: Target Tabungan & Catatan Hutang/Piutang/Cicilan
 - [ ] **Fase 7**: Backup & Restore `.zip` Penuh & Pengingat Backup Berkala
 - [ ] **Fase 8**: Pengujian Akhir, Optimasi Performa & Build `.apk` Rilis

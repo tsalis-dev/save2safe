@@ -231,6 +231,24 @@ export function AnalyticsScreen() {
           </WhiteCard>
         ) : null}
 
+        {/* Quick Link to Pos Budget Bulanan (Screen 10) */}
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => router.push('/budgets')}
+          style={({ pressed }) => [styles.budgetShortcut, pressed && { opacity: 0.9 }]}
+        >
+          <View style={styles.budgetShortcutIcon}>
+            <AppIcon name="grocery" size={20} color={colors.textOnSolid} />
+          </View>
+          <View style={{ flex: 1, gap: 2 }}>
+            <Text style={styles.budgetShortcutTitle}>Pos Budget Bulanan</Text>
+            <Text style={styles.budgetShortcutSub}>
+              Pantau batas anggaran per kategori (Aman / Waspada / Overbudget)
+            </Text>
+          </View>
+          <AppIcon name="chevron_right" size={18} color={colors.textOnSolid} />
+        </Pressable>
+
         {/* Pengeluaran per Kategori */}
         <View style={styles.sectionHeader}>
           <Text style={typography.sectionTitle}>Pengeluaran Terbesar</Text>
@@ -539,5 +557,33 @@ const styles = StyleSheet.create({
   catMiniFill: {
     height: '100%',
     borderRadius: radius.full,
+  },
+  budgetShortcut: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    backgroundColor: colors.indigoAccent,
+    borderRadius: radius.xl,
+    borderCurve: 'continuous',
+    padding: spacing.lg,
+    boxShadow: shadows.card,
+  },
+  budgetShortcutIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: radius.md,
+    backgroundColor: colors.glassWhite,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  budgetShortcutTitle: {
+    fontSize: 15,
+    fontWeight: '800',
+    color: colors.textOnSolid,
+  },
+  budgetShortcutSub: {
+    fontSize: 12,
+    fontWeight: '500',
+    color: colors.textOnSolidMuted,
   },
 });

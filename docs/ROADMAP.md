@@ -38,9 +38,9 @@ Dokumen ini adalah checklist utama urutan pengerjaan proyek `save2safe`. Setiap 
 - [x] Layar **Laporan & Statistik Visual** (Widget `Safe Meter`, grafik arus kas 6 bulan, proporsi pengeluaran per kategori, grafik tren harian Detail Dompet, navigasi siklus bulan).
 - [x] Pengaturan **Tanggal Awal Siklus Bulanan** (tanggal gajian fleksibel `1–31`).
 
-### Fase 5 — Modul Pos Budget Bulanan & Tagihan Rutin (+ Notifikasi Lokal) `[PENDING]`
-- [ ] Layar & logika **Pos Budget Bulanan** per kategori lengkap dengan indikator warna pemakaian (`Aman`, `Waspada`, `Overbudget`).
-- [ ] Layar & engine **Tagihan & Transaksi Rutin** (mode default Notifikasi Pengingat Lokal + Konfirmasi 1-klik ubah nominal di Beranda, serta opsi Catat Otomatis).
+### Fase 5 — Modul Pos Budget Bulanan & Tagihan Rutin (+ Notifikasi Lokal) `[SELESAI — SIAP FASE 6]`
+- [x] Layar & logika **Pos Budget Bulanan** per kategori lengkap dengan indikator warna pemakaian (`Aman`, `Waspada`, `Overbudget`).
+- [x] Layar & engine **Tagihan & Transaksi Rutin** (mode default Notifikasi Pengingat Lokal + Konfirmasi 1-klik ubah nominal di Beranda, serta opsi Catat Otomatis).
 
 ### Fase 6 — Modul Target Tabungan & Catatan Hutang/Piutang/Cicilan `[PENDING]`
 - [ ] Layar & logika **Target Tabungan & Dana Darurat** (setoran/penarikan terhubung dompet & progress bar).

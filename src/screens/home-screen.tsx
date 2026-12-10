@@ -1,5 +1,7 @@
 import React, { useCallback, useState } from 'react';
 import {
+  Alert,
+  Platform,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -7,15 +9,23 @@ import {
   Text,
   View,
 } from 'react-native';
+import * as Haptics from 'expo-haptics';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { AppIcon, type AppIconName } from '@/components/app-icon';
+import { AppIcon, IconBadge, type AppIconName } from '@/components/app-icon';
 import { BrandHeaderLockup } from '@/components/brand-logo';
 import { SafeVaultCard } from '@/components/safe-vault-card';
 import { TransactionRow } from '@/components/transaction-row';
 import { EmptyState, WhiteCard } from '@/components/ui-primitives';
 import { getCycleCashflowSummary } from '@/services/ledger-service';
+import { scheduleRecurringNotification } from '@/services/notification-service';
+import {
+  confirmRecurringTemplate,
+  listRecurringTemplates,
+  processAutoRecordRecurring,
+  type RecurringTemplateView,
+} from '@/services/recurring-service';
 import {
   getAppSetting,
   listWalletsWithSummary,
@@ -27,6 +37,8 @@ import {
 import { colors, DOCK_CLEARANCE, radius, shadows, spacing, typography } from '@/theme';
 import { formatRupiah } from '@/utils/currency';
 import { getCycleRange } from '@/utils/cycle-date';
+import { toLocalDateKey } from '@/utils/date-format';
+import { createId } from '@/utils/id';
 
 interface QuickActionItem {
   label: string;
@@ -43,11 +55,15 @@ export function HomeScreen() {
   const [cycleExpense, setCycleExpense] = useState(0);
   const [wallets, setWallets] = useState<WalletWithSummary[]>([]);
   const [recentTxs, setRecentTxs] = useState<TransactionListItem[]>([]);
+  const [dueBills, setDueBills] = useState<RecurringTemplateView[]>([]);
   const [cycleLabel, setCycleLabel] = useState(() => getCycleRange(new Date(), 1).label);
   const [hideBalance, setHideBalance] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
 
   const loadData = useCallback(async () => {
+    const todayYmd = toLocalDateKey(new Date().toISOString());
+    await processAutoRecordRecurring(db, todayYmd, () => createId('tx'));
+
     const [startDayStr, hideStr] = await Promise.all([
       getAppSetting(db, 'cycle_start_day'),
       getAppSetting(db, 'hide_balance'),
@@ -58,10 +74,11 @@ export function HomeScreen() {
     const range = getCycleRange(new Date(), startDay);
     setCycleLabel(range.label);
 
-    const [walletOverview, cashflow, latest] = await Promise.all([
+    const [walletOverview, cashflow, latest, recurring] = await Promise.all([
       listWalletsWithSummary(db, range.start, range.end),
       getCycleCashflowSummary(db, range.start, range.end),
       queryTransactions(db, { limit: 5 }),
+      listRecurringTemplates(db, todayYmd),
     ]);
 
     setTotalActiveBalance(walletOverview.totalActiveBalance);
@@ -69,6 +86,7 @@ export function HomeScreen() {
     setCycleIncome(cashflow.totalIncome);
     setCycleExpense(cashflow.totalExpense);
     setRecentTxs(latest);
+    setDueBills(recurring.dueForConfirm);
   }, [db]);
 
   useFocusEffect(
@@ -92,6 +110,21 @@ export function HomeScreen() {
     await setAppSetting(db, 'hide_balance', next ? '1' : '0');
   };
 
+  const handleQuickConfirmBill = async (item: RecurringTemplateView) => {
+    try {
+      const res = await confirmRecurringTemplate(db, item.id, {
+        transactionId: createId('tx'),
+      });
+      await scheduleRecurringNotification({ ...item, next_due_date: res.nextDueDate });
+      if (Platform.OS !== 'web') {
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+      }
+      await loadData();
+    } catch (err) {
+      Alert.alert('Gagal Konfirmasi', err instanceof Error ? err.message : 'Terjadi kesalahan.');
+    }
+  };
+
   const quickActions: QuickActionItem[] = [
     {
       label: 'Transfer',
@@ -99,14 +132,14 @@ export function HomeScreen() {
       onPress: () => router.push({ pathname: '/transaction/new', params: { mode: 'transfer' } }),
     },
     {
-      label: 'Riwayat',
-      icon: 'receipt',
-      onPress: () => router.push('/transactions'),
+      label: 'Budget',
+      icon: 'grocery',
+      onPress: () => router.push('/budgets'),
     },
     {
-      label: 'Kategori',
-      icon: 'grocery',
-      onPress: () => router.push('/categories'),
+      label: 'Tagihan',
+      icon: 'calendar',
+      onPress: () => router.replace('/(tabs)/plan'),
     },
     {
       label: 'Pengaturan',
@@ -213,6 +246,44 @@ export function HomeScreen() {
             </Pressable>
           ))}
         </View>
+
+        {/* Due Recurring Bill 1-Click Confirmation Banner (Solid Warm Terracotta) */}
+        {dueBills.length > 0 ? (
+          <View style={styles.dueBanner}>
+            <View style={styles.dueBannerTop}>
+              <IconBadge
+                icon={dueBills[0].category_icon}
+                backgroundColor={colors.glassWhite}
+                size={40}
+              />
+              <View style={{ flex: 1, gap: 2 }}>
+                <Text style={styles.dueBannerTag}>
+                  TAGIHAN JATUH TEMPO{dueBills.length > 1 ? ` (${dueBills.length})` : ''}
+                </Text>
+                <Text style={styles.dueBannerTitle} numberOfLines={1}>
+                  {dueBills[0].title}
+                </Text>
+                <Text style={styles.dueBannerSub} numberOfLines={1}>
+                  {dueBills[0].wallet_name} • {formatRupiah(dueBills[0].amount)}
+                </Text>
+              </View>
+            </View>
+            <View style={styles.dueBannerActions}>
+              <Pressable
+                onPress={() => handleQuickConfirmBill(dueBills[0])}
+                style={({ pressed }) => [styles.dueConfirmBtn, pressed && { opacity: 0.85 }]}
+              >
+                <Text style={styles.dueConfirmText}>Konfirmasi 1-Klik</Text>
+              </Pressable>
+              <Pressable
+                onPress={() => router.replace('/(tabs)/plan')}
+                style={({ pressed }) => [styles.dueDetailBtn, pressed && { opacity: 0.8 }]}
+              >
+                <Text style={styles.dueDetailText}>Ubah / Lihat</Text>
+              </Pressable>
+            </View>
+          </View>
+        ) : null}
 
         {/* Brankas & Dompet Saya (2x2 Safe Vault Cards) */}
         <View style={styles.sectionHeader}>
@@ -427,5 +498,62 @@ const styles = StyleSheet.create({
     height: 1,
     backgroundColor: colors.divider,
     marginHorizontal: spacing.lg,
+  },
+  dueBanner: {
+    backgroundColor: colors.warmTerracotta,
+    borderRadius: radius.xl,
+    borderCurve: 'continuous',
+    padding: spacing.lg,
+    gap: spacing.md,
+    boxShadow: shadows.raised,
+  },
+  dueBannerTop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+  },
+  dueBannerTag: {
+    fontSize: 10,
+    fontWeight: '800',
+    letterSpacing: 0.5,
+    color: colors.textOnSolidMuted,
+  },
+  dueBannerTitle: {
+    fontSize: 15,
+    fontWeight: '800',
+    color: colors.textOnSolid,
+  },
+  dueBannerSub: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: colors.textOnSolidMuted,
+  },
+  dueBannerActions: {
+    flexDirection: 'row',
+    gap: spacing.sm,
+  },
+  dueConfirmBtn: {
+    flex: 1.2,
+    backgroundColor: colors.surfaceWhite,
+    borderRadius: radius.full,
+    paddingVertical: spacing.sm + 2,
+    alignItems: 'center',
+  },
+  dueConfirmText: {
+    fontSize: 12,
+    fontWeight: '800',
+    color: colors.charcoalPrimary,
+  },
+  dueDetailBtn: {
+    flex: 1,
+    backgroundColor: colors.glassWhite,
+    borderRadius: radius.full,
+    paddingVertical: spacing.sm + 2,
+    alignItems: 'center',
+  },
+  dueDetailText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: colors.textOnSolid,
   },
 });
