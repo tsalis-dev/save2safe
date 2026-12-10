@@ -4,6 +4,7 @@ import {
   Pressable,
   RefreshControl,
   ScrollView,
+  SectionList,
   StyleSheet,
   Text,
   TextInput,
@@ -14,7 +15,7 @@ import { useSQLiteContext } from 'expo-sqlite';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { AppIcon, IconBadge } from '@/components/app-icon';
 import { TransactionRow } from '@/components/transaction-row';
-import { EmptyState, ScreenHeader, WhiteCard } from '@/components/ui-primitives';
+import { EmptyState, ScreenHeader } from '@/components/ui-primitives';
 import type { Wallet } from '@/db/types';
 import { listActiveWallets } from '@/services/ledger-service';
 import {
@@ -33,11 +34,11 @@ import { formatDateGroupHeaderId, toLocalDateKey } from '@/utils/date-format';
 
 type QuickFilter = 'all' | 'expense' | 'income' | 'transfer' | 'receipt';
 
-interface DateGroup {
+interface DateSection {
   dateKey: string;
   headerLabel: string;
   dailyNet: number;
-  items: TransactionListItem[];
+  data: TransactionListItem[];
 }
 
 export function TransactionsScreen() {
@@ -67,7 +68,7 @@ export function TransactionsScreen() {
             : 'all',
         hasReceiptOnly: quickFilter === 'receipt',
         walletId: selectedWalletId || undefined,
-        limit: 250,
+        limit: 500,
       }),
     ]);
     setWallets(activeWallets);
@@ -80,16 +81,16 @@ export function TransactionsScreen() {
     }, [loadData])
   );
 
-  const onRefresh = async () => {
+  const onRefresh = useCallback(async () => {
     setRefreshing(true);
     try {
       await loadData();
     } finally {
       setRefreshing(false);
     }
-  };
+  }, [loadData]);
 
-  const groups = useMemo<DateGroup[]>(() => {
+  const sections = useMemo<DateSection[]>(() => {
     const map = new Map<string, TransactionListItem[]>();
     for (const tx of items) {
       const key = toLocalDateKey(tx.transaction_date);
@@ -98,7 +99,7 @@ export function TransactionsScreen() {
       map.set(key, list);
     }
 
-    const result: DateGroup[] = [];
+    const result: DateSection[] = [];
     for (const [dateKey, list] of map.entries()) {
       let dailyNet = 0;
       for (const tx of list) {
@@ -111,13 +112,73 @@ export function TransactionsScreen() {
         dateKey,
         headerLabel: formatDateGroupHeaderId(dateKey),
         dailyNet,
-        items: list,
+        data: list,
       });
     }
     return result;
   }, [items]);
 
   const activeWalletName = wallets.find((w) => w.id === selectedWalletId)?.name;
+
+  const renderSectionHeader = useCallback(
+    ({ section }: { section: DateSection }) => (
+      <View style={styles.groupHeader}>
+        <Text style={styles.groupDate}>{section.headerLabel}</Text>
+        <Text
+          style={[
+            styles.groupNet,
+            {
+              color:
+                section.dailyNet > 0
+                  ? colors.forestEmerald
+                  : section.dailyNet < 0
+                    ? colors.warmTerracotta
+                    : colors.textMuted,
+            },
+          ]}
+        >
+          {section.dailyNet === 0
+            ? 'Transfer'
+            : formatRupiah(section.dailyNet, { signed: true })}
+        </Text>
+      </View>
+    ),
+    [styles, colors.forestEmerald, colors.warmTerracotta, colors.textMuted]
+  );
+
+  const renderItem = useCallback(
+    ({
+      item,
+      index,
+      section,
+    }: {
+      item: TransactionListItem;
+      index: number;
+      section: DateSection;
+    }) => {
+      const isFirst = index === 0;
+      const isLast = index === section.data.length - 1;
+      return (
+        <View
+          style={[
+            styles.rowCardSlice,
+            isFirst && styles.rowCardFirst,
+            isLast && styles.rowCardLast,
+          ]}
+        >
+          <TransactionRow
+            item={item}
+            showTime
+            onPress={() =>
+              router.push({ pathname: '/transaction/[id]', params: { id: item.id } })
+            }
+          />
+          {!isLast ? <View style={styles.divider} /> : null}
+        </View>
+      );
+    },
+    [styles, router]
+  );
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
@@ -129,7 +190,7 @@ export function TransactionsScreen() {
         onRightPress={() => setWalletFilterOpen(true)}
       />
 
-      {/* Search Bar */}
+      {/* Search Bar & Quick Filter Chips */}
       <View style={styles.controlsWrap}>
         <View style={styles.searchPill}>
           <AppIcon name="search" size={18} color={colors.textMuted} />
@@ -147,7 +208,6 @@ export function TransactionsScreen() {
           ) : null}
         </View>
 
-        {/* Quick Filter Chips Row */}
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
@@ -189,14 +249,27 @@ export function TransactionsScreen() {
         </ScrollView>
       </View>
 
-      <ScrollView
-        contentContainerStyle={styles.scrollContent}
+      {/* Virtualized SectionList for 60fps scrolling even with thousands of rows */}
+      <SectionList
+        sections={sections}
+        keyExtractor={(item) => item.id}
+        renderSectionHeader={renderSectionHeader}
+        renderItem={renderItem}
+        stickySectionHeadersEnabled={false}
+        initialNumToRender={18}
+        maxToRenderPerBatch={15}
+        windowSize={7}
+        removeClippedSubviews
         showsVerticalScrollIndicator={false}
+        contentContainerStyle={styles.listContent}
         refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.textPrimary} />
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+            tintColor={colors.textPrimary}
+          />
         }
-      >
-        {groups.length === 0 ? (
+        ListEmptyComponent={
           <EmptyState
             icon="receipt"
             iconColor={colors.indigoAccent}
@@ -221,48 +294,8 @@ export function TransactionsScreen() {
               }
             }}
           />
-        ) : (
-          groups.map((group) => (
-            <View key={group.dateKey} style={styles.groupBlock}>
-              <View style={styles.groupHeader}>
-                <Text style={styles.groupDate}>{group.headerLabel}</Text>
-                <Text
-                  style={[
-                    styles.groupNet,
-                    {
-                      color:
-                        group.dailyNet > 0
-                          ? colors.forestEmerald
-                          : group.dailyNet < 0
-                            ? colors.warmTerracotta
-                            : colors.textMuted,
-                    },
-                  ]}
-                >
-                  {group.dailyNet === 0
-                    ? 'Transfer'
-                    : formatRupiah(group.dailyNet, { signed: true })}
-                </Text>
-              </View>
-
-              <WhiteCard padded={false} style={{ overflow: 'hidden' }}>
-                {group.items.map((tx, idx) => (
-                  <View key={tx.id}>
-                    <TransactionRow
-                      item={tx}
-                      showTime
-                      onPress={() =>
-                        router.push({ pathname: '/transaction/[id]', params: { id: tx.id } })
-                      }
-                    />
-                    {idx < group.items.length - 1 ? <View style={styles.divider} /> : null}
-                  </View>
-                ))}
-              </WhiteCard>
-            </View>
-          ))
-        )}
-      </ScrollView>
+        }
+      />
 
       {/* Wallet Filter Modal */}
       <Modal
@@ -335,116 +368,128 @@ export function TransactionsScreen() {
 
 function createStyles(colors: AppThemeColors) {
   return StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: colors.warmAlabaster,
-  },
-  controlsWrap: {
-    gap: spacing.sm + 2,
-    paddingBottom: spacing.sm,
-  },
-  searchPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm + 2,
-    marginHorizontal: spacing.lg,
-    backgroundColor: colors.surfaceWhite,
-    borderRadius: radius.full,
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md - 2,
-    boxShadow: shadows.card,
-  },
-  searchInput: {
-    flex: 1,
-    fontSize: 14,
-    fontWeight: '500',
-    color: colors.textPrimary,
-    paddingVertical: 2,
-  },
-  chipsScroll: {
-    paddingHorizontal: spacing.lg,
-    gap: spacing.sm,
-  },
-  filterChip: {
-    paddingHorizontal: spacing.lg - 2,
-    paddingVertical: spacing.sm + 1,
-    borderRadius: radius.full,
-    backgroundColor: colors.surfaceWhite,
-    boxShadow: shadows.card,
-  },
-  filterChipActive: {
-    backgroundColor: colors.ctaBg,
-  },
-  filterChipText: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: colors.textSecondary,
-  },
-  filterChipTextActive: {
-    color: colors.ctaText,
-  },
-  scrollContent: {
-    paddingHorizontal: spacing.lg,
-    paddingTop: spacing.sm,
-    paddingBottom: spacing.xxxl,
-    gap: spacing.lg,
-  },
-  groupBlock: {
-    gap: spacing.sm,
-  },
-  groupHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: spacing.xs,
-  },
-  groupDate: {
-    fontSize: 11,
-    fontWeight: '800',
-    letterSpacing: 0.4,
-    color: colors.textMuted,
-  },
-  groupNet: {
-    fontSize: 12,
-    fontWeight: '700',
-    fontVariant: ['tabular-nums'],
-  },
-  divider: {
-    height: 1,
-    backgroundColor: colors.divider,
-    marginHorizontal: spacing.lg,
-  },
-  modalBackdrop: {
-    flex: 1,
-    backgroundColor: colors.backdrop,
-    justifyContent: 'flex-end',
-  },
-  modalSheet: {
-    backgroundColor: colors.warmAlabaster,
-    borderTopLeftRadius: radius.xxl,
-    borderTopRightRadius: radius.xxl,
-    padding: spacing.xl,
-    gap: spacing.sm + 2,
-  },
-  sheetHandle: {
-    width: 40,
-    height: 4,
-    borderRadius: radius.full,
-    backgroundColor: colors.divider,
-    alignSelf: 'center',
-    marginBottom: spacing.xs,
-  },
-  walletOption: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-    backgroundColor: colors.surfaceWhite,
-    borderRadius: radius.lg,
-    padding: spacing.md,
-    boxShadow: shadows.card,
-  },
-  walletOptionActive: {
-    backgroundColor: colors.ctaBg,
-  },
-});
+    safeArea: {
+      flex: 1,
+      backgroundColor: colors.warmAlabaster,
+    },
+    controlsWrap: {
+      gap: spacing.sm + 2,
+      paddingBottom: spacing.sm,
+    },
+    searchPill: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.sm + 2,
+      marginHorizontal: spacing.lg,
+      backgroundColor: colors.surfaceWhite,
+      borderRadius: radius.full,
+      paddingHorizontal: spacing.lg,
+      paddingVertical: spacing.md - 2,
+      boxShadow: shadows.card,
+    },
+    searchInput: {
+      flex: 1,
+      fontSize: 14,
+      fontWeight: '500',
+      color: colors.textPrimary,
+      paddingVertical: 2,
+    },
+    chipsScroll: {
+      paddingHorizontal: spacing.lg,
+      gap: spacing.sm,
+    },
+    filterChip: {
+      paddingHorizontal: spacing.lg - 2,
+      paddingVertical: spacing.sm + 1,
+      borderRadius: radius.full,
+      backgroundColor: colors.surfaceWhite,
+      boxShadow: shadows.card,
+    },
+    filterChipActive: {
+      backgroundColor: colors.ctaBg,
+    },
+    filterChipText: {
+      fontSize: 12,
+      fontWeight: '700',
+      color: colors.textSecondary,
+    },
+    filterChipTextActive: {
+      color: colors.ctaText,
+    },
+    listContent: {
+      paddingHorizontal: spacing.lg,
+      paddingTop: spacing.xs,
+      paddingBottom: spacing.xxxl,
+    },
+    groupHeader: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      paddingHorizontal: spacing.xs,
+      paddingTop: spacing.md,
+      paddingBottom: spacing.sm,
+    },
+    groupDate: {
+      fontSize: 11,
+      fontWeight: '800',
+      letterSpacing: 0.4,
+      color: colors.textMuted,
+    },
+    groupNet: {
+      fontSize: 12,
+      fontWeight: '700',
+      fontVariant: ['tabular-nums'],
+    },
+    rowCardSlice: {
+      backgroundColor: colors.surfaceWhite,
+      overflow: 'hidden',
+    },
+    rowCardFirst: {
+      borderTopLeftRadius: radius.xl,
+      borderTopRightRadius: radius.xl,
+    },
+    rowCardLast: {
+      borderBottomLeftRadius: radius.xl,
+      borderBottomRightRadius: radius.xl,
+      marginBottom: spacing.xs,
+      boxShadow: shadows.card,
+    },
+    divider: {
+      height: 1,
+      backgroundColor: colors.divider,
+      marginHorizontal: spacing.lg,
+    },
+    modalBackdrop: {
+      flex: 1,
+      backgroundColor: colors.backdrop,
+      justifyContent: 'flex-end',
+    },
+    modalSheet: {
+      backgroundColor: colors.warmAlabaster,
+      borderTopLeftRadius: radius.xxl,
+      borderTopRightRadius: radius.xxl,
+      padding: spacing.xl,
+      gap: spacing.sm + 2,
+    },
+    sheetHandle: {
+      width: 40,
+      height: 4,
+      borderRadius: radius.full,
+      backgroundColor: colors.divider,
+      alignSelf: 'center',
+      marginBottom: spacing.xs,
+    },
+    walletOption: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.md,
+      backgroundColor: colors.surfaceWhite,
+      borderRadius: radius.lg,
+      padding: spacing.md,
+      boxShadow: shadows.card,
+    },
+    walletOptionActive: {
+      backgroundColor: colors.ctaBg,
+    },
+  });
 }

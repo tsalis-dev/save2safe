@@ -12,7 +12,32 @@ Aplikasi Android (`.apk`) pengatur keuangan pribadi & rumah tangga **100% lokal 
 - **Tagihan & Transaksi Rutin**: Pengingat notifikasi lokal dengan konfirmasi 1-klik (bisa ubah nominal sebelum potong saldo) maupun opsi catat otomatis.
 - **Target Tabungan & Dana Darurat**: Pantau progres menabung untuk tujuan keluarga dan pribadi.
 - **Catatan Hutang, Piutang & Cicilan**: Pantau pinjaman, jadwal jatuh tempo, dan riwayat pelunasan yang terhubung langsung ke saldo dompet.
-- **Laporan Visual & Backup `.zip` Penuh**: Grafik arus kas interaktif di aplikasi serta fitur Backup & Restore 1-klik (`.zip` berisi database SQLite + seluruh foto struk).
+- **Laporan Visual & Backup `.zip` Penuh**: Grafik arus kas interaktif (`Safe Meter`, grafik 6 bulan, tren dompet) serta fitur Backup & Restore 1-klik (`.zip` berisi database SQLite + seluruh foto struk).
+- **Mode Gelap (Dark Mode V3.3) & Animasi Halus 60fps**: Pilihan tema `Otomatis / Terang / Gelap` dan animasi UI-thread via Reanimated v4 dengan dukungan *Reduced Motion*.
+
+---
+
+## Panduan Build & Instalasi `.apk`
+
+### Instalasi di HP Android
+1. Salin file rilis `releases/save2safe-v1.0.0.apk` (atau hasil build terbaru) ke HP Android (via kabel USB, Google Drive, atau WhatsApp Document).
+2. Ketuk file `.apk` di File Manager HP, aktifkan izin **Instal dari sumber tidak dikenal (*Install unknown apps*)** jika diminta, lalu pilih **Instal**.
+3. Aplikasi berjalan **100% lokal / offline** tanpa akun maupun koneksi internet.
+
+### Build `.apk` Rilis Lokal (Windows / macOS / Linux)
+```bash
+npm install
+npm run typecheck
+npm test
+npx expo prebuild --platform android --clean
+# Atur JAVA_HOME (JDK 17–25) & ANDROID_HOME, lalu jalankan Gradle:
+cd android && ./gradlew assembleRelease
+# Output: android/app/build/outputs/apk/release/app-release.apk
+```
+Alternatif cloud build via EAS (`eas.json` sudah dikonfigurasi untuk menghasilkan `.apk`):
+```bash
+npx eas-cli build -p android --profile production
+```
 
 ---
 
@@ -37,4 +62,4 @@ Seluruh perencanaan, spesifikasi, aturan kerja AI Agent, dan log eksekusi terdok
 - [x] **Fase 5**: Pos Budget Bulanan & Tagihan Rutin (+ Notifikasi Lokal)
 - [x] **Fase 6**: Target Tabungan & Catatan Hutang/Piutang/Cicilan
 - [x] **Fase 7**: Backup & Restore `.zip` Penuh & Pengingat Backup Berkala
-- [ ] **Fase 8**: Pengujian Akhir, Optimasi Performa & Build `.apk` Rilis
+- [x] **Fase 8**: Pengujian Akhir, Optimasi Performa & Build `.apk` Rilis (`v1.0.0`)

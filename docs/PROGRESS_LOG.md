@@ -471,3 +471,40 @@
 - `npm run typecheck` (`tsc --noEmit`): **PASS (0 error)**.
 - `npx @expo/agent-cli typecheck`: **PASS (0 error)**.
 - `npm test` (`jest`): **PASS — 12/12 test suites, 55/55 tests lulus**.
+
+
+---
+
+## [2026-12-10] Sesi 2 (Lanjutan 8 — FINAL) — Fase 8: Audit Performa, Full E2E SQLite Test, & Build `.apk` Rilis `save2safe v1.0.0`
+
+### Ringkasan Pekerjaan
+1. **Audit Performa & Pembersihan Aset/Dependensi (`react-native-best-practices`)**:
+   - Membungkus `TransactionRow` (`src/components/transaction-row.tsx`) dengan `React.memo` untuk mencegah *re-render* baris transaksi yang tidak berubah saat filter/scroll.
+   - Memigrasikan `src/screens/transactions-screen.tsx` dari `ScrollView` ke **`SectionList` tervirtualisasi** (`initialNumToRender={18}`, `maxToRenderPerBatch={15}`, `windowSize={7}`, `removeClippedSubviews`, `limit: 500`) agar daftar ratusan hingga ribuan transaksi tetap mulus 60fps.
+   - Menghapus 5 paket native sisa template Expo yang tidak digunakan (`@expo/ui`, `expo-glass-effect`, `expo-symbols`, `expo-web-browser`, `expo-device`) serta seluruh file gambar bawaan starter template di `assets/` sehingga menyusutkan ukuran `.apk` dan mempercepat waktu build Android.
+2. **Pengujian Integrasi End-to-End 9 Modul PRD (`src/services/e2e-lifecycle.test.ts`)**:
+   - Menulis pengujian siklus hidup penuh di atas SQLite in-memory nyata yang memverifikasi seluruh 9 modul PRD secara bersamaan: Multi-Dompet, tanggal gajian fleksibel (`cycle_start_day=25`), `theme_mode=dark`, input kalkulator, transfer + biaya admin, penyesuaian saldo, budget bulanan, tagihan rutin (catat otomatis & konfirmasi 1-klik dengan nominal ubahan), tabungan terhubung dompet, cicilan hutang sampai lunas, analitik `Safe Meter`, query lampiran struk, hingga siklus penuh pembuatan & pembacaan arsip Backup `.zip` + pengingat backup.
+3. **Konfigurasi Rilis & Build `.apk` Signed Lokal (`v1.0.0`)**:
+   - Memperbarui `app.json` (`android.versionCode: 1`, `expo-splash-screen` dark mode `#0B0D10`), menambahkan `eas.json` (`preview` & `production` berformat `.apk`), dan merapikan `.gitignore` (`/android/`, `/releases/`, `keystore.properties`, `*.keystore`, `*.apk` tidak masuk Git).
+   - Membuat release keystore lokal RSA 2048-bit (`releases/save2safe-release.keystore`, gitignored), mengaktifkan R8 code minification, resource shrinking (`android.enableShrinkResourcesInReleaseBuilds=true`), menonaktifkan Fresco GIF/WebP ganda, menargetkan ABI HP fisik (`arm64-v8a` + `armeabi-v7a`), dan mengatasi batas Windows `MAX_PATH` 260 karakter pada CMake/Ninja melalui `-DCMAKE_OBJECT_PATH_MAX` + staging pendek.
+   - Mengompilasi dan memverifikasi rilis final **`releases/save2safe-v1.0.0.apk`**:
+     - Ukuran file: **`51.14 MB`** (`53.627.476 bytes`), universal HP Android fisik (`arm64-v8a` & `armeabi-v7a`), `minSdk 24` (Android 7.0+), `targetSdk 36`.
+     - Verifikasi `apksigner verify`: **PASS (`EXIT=0`)**, V2 Signer `CN=save2safe, OU=Personal, O=tsalis-dev, L=Indonesia, ST=ID, C=ID`.
+     - Verifikasi `aapt2 dump badging`: `package='com.tsalisdev.save2safe'`, `versionCode='1'`, `versionName='1.0.0'`, `application-label='save2safe'`.
+
+### Hasil Verifikasi Final
+- `npm run typecheck` (`tsc --noEmit`): **PASS (0 error)**.
+- `npm test` (`jest`): **PASS — 13/13 test suites, 56/56 tests lulus**.
+- `npx expo export --platform android`: **PASS (2071 modul, bytecode Hermes `5.2 MB`)**.
+- `./gradlew assembleRelease`: **BUILD SUCCESSFUL (578 tasks)** & `apksigner verify` **PASS (exit 0)**.
+
+### File Utama yang Dibuat / Diubah
+- `.gitignore`, `app.json`, `eas.json`, `package.json`, `package-lock.json`
+- `src/components/transaction-row.tsx`, `src/screens/transactions-screen.tsx`
+- `src/services/e2e-lifecycle.test.ts`
+- Pembersihan gambar sisa template di `assets/images/` & `assets/expo.icon/`
+- Output rilis lokal (gitignored): `releases/save2safe-v1.0.0.apk`, `releases/save2safe-release.keystore`, `releases/KEYSTORE_INFO.txt`
+- `README.md`, `docs/ROADMAP.md`, `docs/PROGRESS_LOG.md`
+
+### Status Proyek
+- **SELESAI 100% (Fase 0 – Fase 8)** — Aplikasi Android **`save2safe v1.0.0`** siap diinstal dan digunakan secara lokal / offline di HP saudara.

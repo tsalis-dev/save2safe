@@ -13,7 +13,11 @@ interface TransactionRowProps {
   onPress: () => void;
 }
 
-export function TransactionRow({ item, showTime = true, onPress }: TransactionRowProps) {
+export const TransactionRow = React.memo(function TransactionRow({
+  item,
+  showTime = true,
+  onPress,
+}: TransactionRowProps) {
   const { colors, typography } = useAppTheme();
   const isTransfer = item.type === 'transfer';
   const isAdjustment = item.type === 'adjustment';
@@ -92,7 +96,7 @@ export function TransactionRow({ item, showTime = true, onPress }: TransactionRo
       </Text>
     </Pressable>
   );
-}
+});
 
 const styles = StyleSheet.create({
   row: {

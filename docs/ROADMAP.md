@@ -51,7 +51,7 @@ Dokumen ini adalah checklist utama urutan pengerjaan proyek `save2safe`. Setiap 
 - [x] Implementasi fitur **Restore `.zip`** dengan validasi integritas data aman.
 - [x] Banner **Pengingat Backup Berkala** di Beranda & halaman Pengaturan.
 
-### Fase 8 — Pengujian Akhir, Optimasi Performa & Build `.apk` Rilis `[PENDING]`
-- [ ] Audit performa list & render mengikuti skill `react-native-best-practices`.
-- [ ] Uji coba skenario pemakaian nyata dari awal hingga backup/restore.
-- [ ] Konfigurasi nama aplikasi `save2safe`, ikon aplikasi, splash screen, dan build file **`.apk` rilis** siap diinstal di HP saudara.
+### Fase 8 — Pengujian Akhir, Optimasi Performa & Build `.apk` Rilis `[SELESAI — RILIS v1.0.0]`
+- [x] Audit performa list & render mengikuti skill `react-native-best-practices` (`TransactionRow` dengan `React.memo`, virtualisasi `SectionList` di Riwayat Transaksi, penghapusan 5 paket native & gambar bawaan template yang tidak terpakai).
+- [x] Uji coba skenario pemakaian nyata dari awal hingga backup/restore via full E2E integration test SQLite (`src/services/e2e-lifecycle.test.ts`, 13/13 suites, 56/56 tests lulus).
+- [x] Konfigurasi nama aplikasi `save2safe`, ikon aplikasi Monochrome Silver, splash screen Light/Dark, signing keystore rilis, dan build file **`.apk` rilis** (`releases/save2safe-v1.0.0.apk`, `51.14 MB`, signed V2, `arm64-v8a` + `armeabi-v7a`) siap diinstal di HP saudara.

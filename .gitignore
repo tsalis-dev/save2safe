@@ -5,10 +5,11 @@ dist/
 web-build/
 expo-env.d.ts
 
-# Native build outputs
-/android/app/build/
-/android/.gradle/
-/android/local.properties
+# Native build outputs (Expo CNG - generated via expo prebuild)
+/android/
+/ios/
+/releases/
+keystore.properties
 *.apk
 *.aab
 *.jks
