@@ -36,5 +36,5 @@ Seluruh perencanaan, spesifikasi, aturan kerja AI Agent, dan log eksekusi terdok
 - [x] **Fase 4**: Beranda (Dashboard) & Laporan Visual Bulanan
 - [x] **Fase 5**: Pos Budget Bulanan & Tagihan Rutin (+ Notifikasi Lokal)
 - [x] **Fase 6**: Target Tabungan & Catatan Hutang/Piutang/Cicilan
-- [ ] **Fase 7**: Backup & Restore `.zip` Penuh & Pengingat Backup Berkala
+- [x] **Fase 7**: Backup & Restore `.zip` Penuh & Pengingat Backup Berkala
 - [ ] **Fase 8**: Pengujian Akhir, Optimasi Performa & Build `.apk` Rilis

@@ -19,6 +19,11 @@ import { SafeVaultCard } from '@/components/safe-vault-card';
 import { TransactionRow } from '@/components/transaction-row';
 import { EmptyState, WhiteCard } from '@/components/ui-primitives';
 import { getCycleCashflowSummary } from '@/services/ledger-service';
+import {
+  evaluateBackupReminder,
+  type BackupReminderState,
+} from '@/services/backup-archive';
+import { createAndShareBackup } from '@/services/backup-service';
 import { scheduleRecurringNotification } from '@/services/notification-service';
 import {
   confirmRecurringTemplate,
@@ -56,6 +61,9 @@ export function HomeScreen() {
   const [wallets, setWallets] = useState<WalletWithSummary[]>([]);
   const [recentTxs, setRecentTxs] = useState<TransactionListItem[]>([]);
   const [dueBills, setDueBills] = useState<RecurringTemplateView[]>([]);
+  const [backupReminder, setBackupReminder] = useState<BackupReminderState | null>(null);
+  const [backupBannerDismissed, setBackupBannerDismissed] = useState(false);
+  const [backingUp, setBackingUp] = useState(false);
   const [cycleLabel, setCycleLabel] = useState(() => getCycleRange(new Date(), 1).label);
   const [hideBalance, setHideBalance] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
@@ -64,15 +72,23 @@ export function HomeScreen() {
     const todayYmd = toLocalDateKey(new Date().toISOString());
     await processAutoRecordRecurring(db, todayYmd, () => createId('tx'));
 
-    const [startDayStr, hideStr] = await Promise.all([
+    const [startDayStr, hideStr, lastBackupAt, remDaysStr, txCountRow] = await Promise.all([
       getAppSetting(db, 'cycle_start_day'),
       getAppSetting(db, 'hide_balance'),
+      getAppSetting(db, 'last_backup_at'),
+      getAppSetting(db, 'backup_reminder_days'),
+      db.getFirstAsync<{ c: number }>('SELECT COUNT(*) AS c FROM transactions'),
     ]);
 
     setHideBalance(hideStr === '1');
     const startDay = Math.min(31, Math.max(1, Number(startDayStr) || 1));
     const range = getCycleRange(new Date(), startDay);
     setCycleLabel(range.label);
+
+    const reminderDays = remDaysStr !== null ? Math.max(0, Number(remDaysStr) || 0) : 7;
+    setBackupReminder(
+      evaluateBackupReminder(lastBackupAt, reminderDays, txCountRow?.c ?? 0)
+    );
 
     const [walletOverview, cashflow, latest, recurring] = await Promise.all([
       listWalletsWithSummary(db, range.start, range.end),
@@ -122,6 +138,21 @@ export function HomeScreen() {
       await loadData();
     } catch (err) {
       Alert.alert('Gagal Konfirmasi', err instanceof Error ? err.message : 'Terjadi kesalahan.');
+    }
+  };
+
+  const handleQuickBackup = async () => {
+    setBackingUp(true);
+    try {
+      await createAndShareBackup(db);
+      await loadData();
+    } catch (err) {
+      Alert.alert(
+        'Gagal Membuat Backup',
+        err instanceof Error ? err.message : 'Terjadi kesalahan.'
+      );
+    } finally {
+      setBackingUp(false);
     }
   };
 
@@ -280,6 +311,38 @@ export function HomeScreen() {
                 style={({ pressed }) => [styles.dueDetailBtn, pressed && { opacity: 0.8 }]}
               >
                 <Text style={styles.dueDetailText}>Ubah / Lihat</Text>
+              </Pressable>
+            </View>
+          </View>
+        ) : null}
+
+        {/* Periodic Backup Reminder Banner (Solid Indigo — Friendly & Dismissible) */}
+        {backupReminder?.shouldRemind && !backupBannerDismissed ? (
+          <View style={styles.backupBanner}>
+            <View style={styles.dueBannerTop}>
+              <IconBadge icon="backup" backgroundColor={colors.glassWhite} size={38} />
+              <View style={{ flex: 1, gap: 2 }}>
+                <Text style={styles.dueBannerTitle}>Waktunya Backup Data (.zip)</Text>
+                <Text style={styles.dueBannerSub} numberOfLines={2}>
+                  {backupReminder.statusLabel}. Simpan cadangan database & foto struk ke Drive atau WhatsApp.
+                </Text>
+              </View>
+            </View>
+            <View style={styles.dueBannerActions}>
+              <Pressable
+                disabled={backingUp}
+                onPress={handleQuickBackup}
+                style={({ pressed }) => [styles.dueConfirmBtn, pressed && { opacity: 0.85 }]}
+              >
+                <Text style={styles.dueConfirmText}>
+                  {backingUp ? 'Menyiapkan...' : 'Backup Sekarang'}
+                </Text>
+              </Pressable>
+              <Pressable
+                onPress={() => setBackupBannerDismissed(true)}
+                style={({ pressed }) => [styles.dueDetailBtn, pressed && { opacity: 0.8 }]}
+              >
+                <Text style={styles.dueDetailText}>Nanti</Text>
               </Pressable>
             </View>
           </View>
@@ -501,6 +564,14 @@ const styles = StyleSheet.create({
   },
   dueBanner: {
     backgroundColor: colors.warmTerracotta,
+    borderRadius: radius.xl,
+    borderCurve: 'continuous',
+    padding: spacing.lg,
+    gap: spacing.md,
+    boxShadow: shadows.raised,
+  },
+  backupBanner: {
+    backgroundColor: colors.indigoAccent,
     borderRadius: radius.xl,
     borderCurve: 'continuous',
     padding: spacing.lg,

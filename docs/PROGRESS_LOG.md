@@ -400,3 +400,34 @@
 
 ### Langkah Berikutnya (Next Action)
 - Masuk **Fase 7**: Membangun fitur **Backup & Restore `.zip` Penuh** (`save2safe.db` + seluruh foto struk di `receipts/` + `manifest.json`), membagikan file backup via Share Sheet Android (`expo-sharing`), validasi integritas aman sebelum Restore (`expo-document-picker`), serta **Banner Pengingat Backup Berkala** di Beranda & halaman Pengaturan.
+
+
+---
+
+## [2026-12-10] Sesi 2 (Lanjutan 5) — Backup & Restore `.zip` Penuh (Database + Foto Struk) & Pengingat Backup Berkala (Fase 7 Selesai)
+
+### Ringkasan Pekerjaan
+1. **Dependensi Native & Engine Arsip `.zip` via TDD (`src/services/backup-archive.ts` + `.test.ts`)**:
+   - Memasang `expo-sharing`, `expo-document-picker`, dan `jszip`.
+   - Membangun `buildBackupZipBytes` (mengemas `manifest.json`, snapshot binary `save2safe.db`, dan seluruh foto struk di `receipts/`) serta `parseAndValidateBackupZip` (memvalidasi struktur `.zip`, identitas aplikasi `save2safe`, kompatibilitas `schemaVersion`, dan 16-byte SQLite3 magic header sebelum menyentuh data aktif).
+   - Membangun `evaluateBackupReminder` untuk menentukan status pengingat backup berkala secara akurat.
+2. **Layanan Native SQLite Snapshot + Online Restore (`src/services/backup-service.ts`)**:
+   - `createAndShareBackup`: Menjalankan `PRAGMA wal_checkpoint(TRUNCATE)`, mengambil snapshot konsisten lewat `db.serializeAsync()`, mengemas seluruh foto struk lokal ke `save2safe-backup-YYYY-MM-DD.zip`, mencatat `last_backup_at`, dan membuka Share Sheet Android via `expo-sharing`.
+   - `pickAndRestoreBackup`: Memilih file `.zip` via `expo-document-picker`, mendeserialisasi database ke *in-memory staging DB* (`deserializeDatabaseAsync`), menjalankan **`PRAGMA integrity_check`** & verifikasi tabel inti sebelum menyalin secara atomik ke database aktif lewat **`backupDatabaseAsync`**, memulihkan seluruh foto struk lokal sambil me-*rebase* `receipt_uri` agar foto struk tetap tampil lintas HP Android berbeda, serta menjadwalkan ulang notifikasi lokal aktif.
+3. **UI Backup & Restore di Pengaturan + Banner Pengingat di Beranda**:
+   - `src/screens/settings-screen.tsx`: Mengaktifkan tombol `Buat Backup (.zip)` & `Restore .zip` secara penuh, status backup terakhir, serta toggle + pilihan interval pengingat (`Tiap 7 / 14 / 30 hari` atau nonaktif).
+   - `src/screens/home-screen.tsx`: Menampilkan banner solid Indigo **Waktunya Backup Data (.zip)** dengan tombol 1-klik `Backup Sekarang` & tombol `Nanti` saat sudah melewati interval pengingat.
+
+### Hasil Verifikasi
+- `npm run typecheck` (`tsc --noEmit`): **PASS (0 error)**.
+- `npx @expo/agent-cli typecheck`: **PASS (0 error)**.
+- `npm test` (`jest`): **PASS — 12/12 test suites, 55/55 tests lulus** (termasuk 5 unit test baru di `backup-archive.test.ts`).
+
+### File Utama yang Dibuat / Diubah
+- `app.json`, `package.json`, `package-lock.json`
+- `src/services/backup-archive.ts`, `src/services/backup-archive.test.ts`, `src/services/backup-service.ts`
+- `src/screens/settings-screen.tsx`, `src/screens/home-screen.tsx`
+- `docs/ROADMAP.md`, `README.md`, `docs/PROGRESS_LOG.md`
+
+### Langkah Berikutnya (Next Action)
+- Masuk **Fase 8 (Final)**: Audit performa & kualitas React Native (`react-native-best-practices`), verifikasi end-to-end bundling Android & pengujian akhir, konfigurasi build `.apk` rilis (`eas.json` / local Android Gradle build), serta panduan instalasi `.apk` untuk HP saudara.

@@ -46,10 +46,10 @@ Dokumen ini adalah checklist utama urutan pengerjaan proyek `save2safe`. Setiap 
 - [x] Layar & logika **Target Tabungan & Dana Darurat** (setoran/penarikan terhubung dompet & progress bar).
 - [x] Layar & logika **Catatan Hutang, Piutang & Cicilan** (pembayaran bertahap terhubung dompet, status lunas, & pengingat jatuh tempo).
 
-### Fase 7 — Backup & Restore `.zip` Penuh (Database + Foto Struk) `[PENDING]`
-- [ ] Implementasi `backup-service` untuk membuat file `.zip` (`save2safe.db` + folder `receipts/` + `manifest.json`) dan membagikan via Share Sheet Android.
-- [ ] Implementasi fitur **Restore `.zip`** dengan validasi integritas data aman.
-- [ ] Banner **Pengingat Backup Berkala** di Beranda & halaman Pengaturan.
+### Fase 7 — Backup & Restore `.zip` Penuh (Database + Foto Struk) `[SELESAI — SIAP FASE 8]`
+- [x] Implementasi `backup-service` untuk membuat file `.zip` (`save2safe.db` + folder `receipts/` + `manifest.json`) dan membagikan via Share Sheet Android.
+- [x] Implementasi fitur **Restore `.zip`** dengan validasi integritas data aman.
+- [x] Banner **Pengingat Backup Berkala** di Beranda & halaman Pengaturan.
 
 ### Fase 8 — Pengujian Akhir, Optimasi Performa & Build `.apk` Rilis `[PENDING]`
 - [ ] Audit performa list & render mengikuti skill `react-native-best-practices`.

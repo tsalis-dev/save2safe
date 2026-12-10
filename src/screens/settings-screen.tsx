@@ -1,10 +1,12 @@
 import React, { useCallback, useState } from 'react';
 import {
+  ActivityIndicator,
   Alert,
   Modal,
   Pressable,
   ScrollView,
   StyleSheet,
+  Switch,
   Text,
   View,
 } from 'react-native';
@@ -13,6 +15,11 @@ import { useSQLiteContext } from 'expo-sqlite';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { AppIcon, IconBadge } from '@/components/app-icon';
 import { ScreenHeader, SolidButton } from '@/components/ui-primitives';
+import { evaluateBackupReminder } from '@/services/backup-archive';
+import {
+  createAndShareBackup,
+  pickAndRestoreBackup,
+} from '@/services/backup-service';
 import {
   getAppSetting,
   setAppSetting,
@@ -21,6 +28,7 @@ import { colors, radius, shadows, spacing, typography } from '@/theme';
 import { getCycleRange } from '@/utils/cycle-date';
 
 const DAYS_1_TO_31 = Array.from({ length: 31 }, (_, i) => i + 1);
+const REMINDER_OPTIONS = [7, 14, 30] as const;
 
 interface LocalStats {
   walletCount: number;
@@ -36,6 +44,10 @@ export function SettingsScreen() {
   const [cycleStartDay, setCycleStartDay] = useState(1);
   const [draftDay, setDraftDay] = useState(1);
   const [cycleModalOpen, setCycleModalOpen] = useState(false);
+  const [lastBackupAt, setLastBackupAt] = useState<string | null>(null);
+  const [reminderDays, setReminderDays] = useState(7);
+  const [backingUp, setBackingUp] = useState(false);
+  const [restoring, setRestoring] = useState(false);
   const [stats, setStats] = useState<LocalStats>({
     walletCount: 0,
     categoryCount: 0,
@@ -44,8 +56,10 @@ export function SettingsScreen() {
   });
 
   const loadData = useCallback(async () => {
-    const [dayStr, walRow, catRow, txRow, rcpRow] = await Promise.all([
+    const [dayStr, lastBackup, remDaysStr, walRow, catRow, txRow, rcpRow] = await Promise.all([
       getAppSetting(db, 'cycle_start_day'),
+      getAppSetting(db, 'last_backup_at'),
+      getAppSetting(db, 'backup_reminder_days'),
       db.getFirstAsync<{ c: number }>('SELECT COUNT(*) AS c FROM wallets WHERE is_archived = 0'),
       db.getFirstAsync<{ c: number }>('SELECT COUNT(*) AS c FROM categories WHERE is_archived = 0'),
       db.getFirstAsync<{ c: number }>('SELECT COUNT(*) AS c FROM transactions'),
@@ -57,6 +71,8 @@ export function SettingsScreen() {
     const parsed = Math.min(31, Math.max(1, Number(dayStr) || 1));
     setCycleStartDay(parsed);
     setDraftDay(parsed);
+    setLastBackupAt(lastBackup);
+    setReminderDays(remDaysStr !== null ? Math.max(0, Number(remDaysStr) || 0) : 7);
     setStats({
       walletCount: walRow?.c ?? 0,
       categoryCount: catRow?.c ?? 0,
@@ -73,11 +89,83 @@ export function SettingsScreen() {
 
   const currentRange = getCycleRange(new Date(), cycleStartDay);
   const previewRange = getCycleRange(new Date(), draftDay);
+  const reminderInfo = evaluateBackupReminder(lastBackupAt, reminderDays, stats.txCount);
 
   const handleSaveCycleDay = async () => {
     await setAppSetting(db, 'cycle_start_day', String(draftDay));
     setCycleStartDay(draftDay);
     setCycleModalOpen(false);
+  };
+
+  const handleToggleBackupReminder = async (enabled: boolean) => {
+    const nextDays = enabled ? (reminderDays > 0 ? reminderDays : 7) : 0;
+    setReminderDays(nextDays);
+    await setAppSetting(db, 'backup_reminder_days', String(nextDays));
+  };
+
+  const handleCycleReminderInterval = async () => {
+    const currentIdx = REMINDER_OPTIONS.indexOf(
+      reminderDays as (typeof REMINDER_OPTIONS)[number]
+    );
+    const nextDays = REMINDER_OPTIONS[(currentIdx + 1) % REMINDER_OPTIONS.length];
+    setReminderDays(nextDays);
+    await setAppSetting(db, 'backup_reminder_days', String(nextDays));
+  };
+
+  const handleCreateBackup = async () => {
+    setBackingUp(true);
+    try {
+      const res = await createAndShareBackup(db);
+      await loadData();
+      const kb = Math.max(1, Math.round(res.sizeBytes / 1024));
+      if (!res.shared) {
+        Alert.alert(
+          'Backup Berhasil Dibuat',
+          `File ${res.fileName} (${kb} KB, ${res.receiptCount} foto struk) siap disimpan.`
+        );
+      }
+    } catch (err) {
+      Alert.alert(
+        'Gagal Membuat Backup',
+        err instanceof Error ? err.message : 'Terjadi kesalahan saat membuat file .zip.'
+      );
+    } finally {
+      setBackingUp(false);
+    }
+  };
+
+  const handleRestoreBackup = () => {
+    Alert.alert(
+      'Restore Data dari Backup (.zip)?',
+      'Data dompet, transaksi, budget, tagihan, tabungan, hutang, dan foto struk saat ini akan diganti dengan isi file backup. Aplikasi akan memvalidasi keutuhan file terlebih dahulu sebelum menimpa data.',
+      [
+        { text: 'Batal', style: 'cancel' },
+        {
+          text: 'Pilih File .zip',
+          onPress: async () => {
+            setRestoring(true);
+            try {
+              const res = await pickAndRestoreBackup(db);
+              if (!res) return;
+              await loadData();
+              Alert.alert(
+                'Restore Berhasil!',
+                `Berhasil memulihkan ${res.walletCount} dompet, ${res.transactionCount} transaksi, dan ${res.receiptCount} foto struk.`
+              );
+            } catch (err) {
+              Alert.alert(
+                'Restore Dibatalkan',
+                err instanceof Error
+                  ? err.message
+                  : 'File backup tidak valid atau rusak. Data Anda tetap aman.'
+              );
+            } finally {
+              setRestoring(false);
+            }
+          },
+        },
+      ]
+    );
   };
 
   return (
@@ -88,41 +176,69 @@ export function SettingsScreen() {
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
-        {/* Solid Indigo Backup Hero Card (Full .zip backup/restore activated in Fase 7) */}
+        {/* Solid Indigo Backup Hero Card (Screen 16 — 100% Live .zip Backup & Restore) */}
         <View style={styles.backupHero}>
           <View style={styles.backupTop}>
             <IconBadge icon="backup" backgroundColor={colors.glassWhite} size={44} />
             <View style={{ flex: 1, gap: 2 }}>
               <Text style={styles.backupTitle}>Backup & Restore Lokal (.zip)</Text>
               <Text style={styles.backupSub}>
-                {stats.txCount} transaksi • {stats.receiptCount} foto struk tersimpan lokal
+                {reminderInfo.statusLabel} • {stats.txCount} transaksi & {stats.receiptCount} struk
               </Text>
             </View>
           </View>
 
           <View style={styles.backupActions}>
             <Pressable
-              onPress={() =>
-                Alert.alert(
-                  'Hadir di Fase 7',
-                  'Fitur ekspor & impor penuh Backup .zip (database SQLite + seluruh foto struk) akan diaktifkan di Fase 7.'
-                )
-              }
-              style={styles.backupBtnWhite}
+              disabled={backingUp || restoring}
+              onPress={handleCreateBackup}
+              style={({ pressed }) => [
+                styles.backupBtnWhite,
+                (backingUp || restoring) && { opacity: 0.6 },
+                pressed && { opacity: 0.85 },
+              ]}
             >
-              <Text style={styles.backupBtnWhiteText}>Buat Backup (.zip)</Text>
+              {backingUp ? (
+                <ActivityIndicator size="small" color={colors.charcoalPrimary} />
+              ) : (
+                <Text style={styles.backupBtnWhiteText}>Buat Backup (.zip)</Text>
+              )}
             </Pressable>
             <Pressable
-              onPress={() =>
-                Alert.alert(
-                  'Hadir di Fase 7',
-                  'Fitur Restore aman dari file .zip akan diaktifkan di Fase 7.'
-                )
-              }
-              style={styles.backupBtnGlass}
+              disabled={backingUp || restoring}
+              onPress={handleRestoreBackup}
+              style={({ pressed }) => [
+                styles.backupBtnGlass,
+                (backingUp || restoring) && { opacity: 0.6 },
+                pressed && { opacity: 0.8 },
+              ]}
             >
-              <Text style={styles.backupBtnGlassText}>Restore .zip</Text>
+              {restoring ? (
+                <ActivityIndicator size="small" color={colors.textOnSolid} />
+              ) : (
+                <Text style={styles.backupBtnGlassText}>Restore .zip</Text>
+              )}
             </Pressable>
+          </View>
+
+          <View style={styles.backupReminderRow}>
+            <Pressable
+              disabled={reminderDays === 0}
+              onPress={handleCycleReminderInterval}
+              style={{ flex: 1 }}
+            >
+              <Text style={styles.backupReminderText}>
+                {reminderDays > 0
+                  ? `Pengingat backup berkala (Tiap ${reminderDays} hari) • Ketuk ubah`
+                  : 'Pengingat backup berkala nonaktif'}
+              </Text>
+            </Pressable>
+            <Switch
+              value={reminderDays > 0}
+              onValueChange={handleToggleBackupReminder}
+              trackColor={{ false: 'rgba(255,255,255,0.25)', true: colors.forestEmerald }}
+              thumbColor={colors.surfaceWhite}
+            />
           </View>
         </View>
 
@@ -338,6 +454,20 @@ const styles = StyleSheet.create({
   backupBtnGlassText: {
     fontSize: 13,
     fontWeight: '700',
+    color: colors.textOnSolid,
+  },
+  backupReminderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.sm,
+    paddingTop: spacing.xs,
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(255, 255, 255, 0.18)',
+  },
+  backupReminderText: {
+    fontSize: 12,
+    fontWeight: '600',
     color: colors.textOnSolid,
   },
   settingRow: {
