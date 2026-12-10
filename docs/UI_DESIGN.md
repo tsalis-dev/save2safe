@@ -69,3 +69,14 @@
 | `coralRose` | `#D64557` | Badge Notifikasi, Overbudget, Aksi Hapus |
 | `warmOchre` | `#C98212` | Listrik/PLN, status budget Waspada |
 | `textMuted` | `#64748B` | Teks label sekunder, tanggal, sub-informasi |
+
+
+---
+
+## 4. Mode Gelap (Dark Mode V3.3 — Disetujui User)
+Mendukung 3 mode tampilan yang tersimpan lokal di `app_settings` (`theme_mode`: `'system'` / `'light'` / `'dark'`), dengan `userInterfaceStyle: "automatic"` pada `app.json`:
+- **Kanvas Utama (`warmAlabaster`)**: Obsidian Deep `#0B0D10`
+- **Kartu & Input Reguler (`surfaceWhite`)**: Elevated Obsidian `#161A20` (tanpa outline neon)
+- **Hero Gelap & Dock (`charcoalPrimary` / `dockBg`)**: Slate Obsidian `#1E242E` / `#1B2028`
+- **Primary CTA & Active Pill (`ctaBg` / `dockActivePill` / `dockAddBg`)**: Pure Light `#F8FAFC` dengan teks/ikon `#111315` untuk kontras maksimal
+- **Container Sorotan Solid**: Indigo `#7C5CFA`, Ocean `#248AF0`, Emerald `#12A569`, Terracotta `#EE731E`, Coral Rose `#D64557` tetap solid borderless dengan teks & ikon SVG putih.

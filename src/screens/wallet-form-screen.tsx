@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   Alert,
   KeyboardAvoidingView,
@@ -29,7 +29,15 @@ import {
   updateWallet,
   WALLET_TYPE_LABELS,
 } from '@/services/wallet-category-service';
-import { colors, radius, shadows, spacing, typography, WALLET_SOLID_COLORS } from '@/theme';
+import {
+  getTypography,
+  radius,
+  shadows,
+  spacing,
+  WALLET_SOLID_COLORS,
+  type AppThemeColors,
+} from '@/theme';
+import { useAppTheme } from '@/theme-context';
 import { formatRupiah, parseRupiahInput } from '@/utils/currency';
 import { createId } from '@/utils/id';
 
@@ -38,6 +46,8 @@ const WALLET_TYPES: readonly WalletType[] = ['cash', 'bank', 'ewallet', 'savings
 export function WalletFormScreen() {
   const db = useSQLiteContext();
   const router = useRouter();
+  const { colors, typography } = useAppTheme();
+  const styles = useMemo(() => createStyles(colors, typography), [colors, typography]);
   const { id } = useLocalSearchParams<{ id?: string }>();
   const isEditing = Boolean(id);
 
@@ -305,7 +315,11 @@ export function WalletFormScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+function createStyles(
+  colors: AppThemeColors,
+  _typography: ReturnType<typeof getTypography>
+) {
+  return StyleSheet.create({
   safeArea: {
     flex: 1,
     backgroundColor: colors.warmAlabaster,
@@ -349,7 +363,7 @@ const styles = StyleSheet.create({
     boxShadow: shadows.card,
   },
   typeChipActive: {
-    backgroundColor: colors.charcoalPrimary,
+    backgroundColor: colors.ctaBg,
   },
   typeChipText: {
     fontSize: 13,
@@ -357,7 +371,7 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
   },
   typeChipTextActive: {
-    color: colors.textOnSolid,
+    color: colors.ctaText,
   },
   amountInputRow: {
     flexDirection: 'row',
@@ -409,3 +423,4 @@ const styles = StyleSheet.create({
     gap: spacing.md,
   },
 });
+}

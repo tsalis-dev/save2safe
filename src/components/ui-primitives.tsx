@@ -9,7 +9,8 @@ import {
 } from 'react-native';
 import { AppIcon, IconBadge, type AppIconName } from '@/components/app-icon';
 import { PressableScale } from '@/components/motion';
-import { colors, radius, shadows, spacing, typography } from '@/theme';
+import { radius, shadows, spacing } from '@/theme';
+import { useAppTheme } from '@/theme-context';
 
 export function WhiteCard({
   children,
@@ -20,8 +21,16 @@ export function WhiteCard({
   style?: StyleProp<ViewStyle>;
   padded?: boolean;
 }) {
+  const { colors } = useAppTheme();
   return (
-    <View style={[styles.whiteCard, padded && styles.whiteCardPadded, style]}>
+    <View
+      style={[
+        styles.whiteCard,
+        { backgroundColor: colors.surfaceWhite },
+        padded && styles.whiteCardPadded,
+        style,
+      ]}
+    >
       {children}
     </View>
   );
@@ -42,6 +51,8 @@ export function ScreenHeader({
   rightLabel?: string;
   onRightPress?: () => void;
 }) {
+  const { colors, typography } = useAppTheme();
+
   return (
     <View style={styles.headerRow}>
       {onBack ? (
@@ -51,15 +62,15 @@ export function ScreenHeader({
           scaleTo={0.92}
           hitSlop={8}
           onPress={onBack}
-          contentStyle={styles.circleBtn}
+          contentStyle={[styles.circleBtn, { backgroundColor: colors.surfaceWhite }]}
         >
-          <AppIcon name="arrow_left" size={20} color={colors.charcoalPrimary} />
+          <AppIcon name="arrow_left" size={20} color={colors.textPrimary} />
         </PressableScale>
       ) : (
         <View style={styles.headerSpacer} />
       )}
 
-      <Text style={styles.headerTitle} numberOfLines={1}>
+      <Text style={[typography.title, styles.headerTitle]} numberOfLines={1}>
         {title}
       </Text>
 
@@ -70,12 +81,14 @@ export function ScreenHeader({
           scaleTo={0.92}
           hitSlop={8}
           onPress={onRightPress}
-          contentStyle={styles.circleBtn}
+          contentStyle={[styles.circleBtn, { backgroundColor: colors.surfaceWhite }]}
         >
           {rightIcon ? (
-            <AppIcon name={rightIcon} size={20} color={colors.charcoalPrimary} />
+            <AppIcon name={rightIcon} size={20} color={colors.textPrimary} />
           ) : (
-            <Text style={styles.rightBtnText}>{rightText}</Text>
+            <Text style={[styles.rightBtnText, { color: colors.textPrimary }]}>
+              {rightText}
+            </Text>
           )}
         </PressableScale>
       ) : (
@@ -86,14 +99,6 @@ export function ScreenHeader({
 }
 
 type SolidButtonVariant = 'primary' | 'secondary' | 'danger' | 'indigo' | 'emerald';
-
-const BUTTON_VARIANTS: Record<SolidButtonVariant, { bg: string; text: string }> = {
-  primary: { bg: colors.charcoalPrimary, text: colors.textOnSolid },
-  secondary: { bg: colors.surfaceWhite, text: colors.textPrimary },
-  danger: { bg: colors.coralRose, text: colors.textOnSolid },
-  indigo: { bg: colors.indigoAccent, text: colors.textOnSolid },
-  emerald: { bg: colors.forestEmerald, text: colors.textOnSolid },
-};
 
 export function SolidButton({
   title,
@@ -112,7 +117,15 @@ export function SolidButton({
   onPress: () => void;
   style?: StyleProp<ViewStyle>;
 }) {
-  const palette = BUTTON_VARIANTS[variant];
+  const { colors } = useAppTheme();
+  const variants: Record<SolidButtonVariant, { bg: string; text: string }> = {
+    primary: { bg: colors.ctaBg, text: colors.ctaText },
+    secondary: { bg: colors.surfaceWhite, text: colors.textPrimary },
+    danger: { bg: colors.coralRose, text: colors.textOnSolid },
+    indigo: { bg: colors.indigoAccent, text: colors.textOnSolid },
+    emerald: { bg: colors.forestEmerald, text: colors.textOnSolid },
+  };
+  const palette = variants[variant];
   const isDisabled = disabled || loading;
 
   return (
@@ -148,7 +161,7 @@ export function SolidButton({
 
 export function EmptyState({
   icon = 'wallet',
-  iconColor = colors.indigoAccent,
+  iconColor,
   title,
   description,
   actionLabel,
@@ -161,11 +174,15 @@ export function EmptyState({
   actionLabel?: string;
   onAction?: () => void;
 }) {
+  const { colors, typography } = useAppTheme();
+
   return (
     <WhiteCard style={styles.emptyCard}>
-      <IconBadge icon={icon} backgroundColor={iconColor} size={52} />
-      <Text style={styles.emptyTitle}>{title}</Text>
-      <Text style={styles.emptyDesc}>{description}</Text>
+      <IconBadge icon={icon} backgroundColor={iconColor ?? colors.indigoAccent} size={52} />
+      <Text style={[typography.sectionTitle, styles.emptyTitle]}>{title}</Text>
+      <Text style={[typography.body, styles.emptyDesc, { color: colors.textMuted }]}>
+        {description}
+      </Text>
       {actionLabel && onAction ? (
         <SolidButton
           title={actionLabel}
@@ -179,7 +196,6 @@ export function EmptyState({
 
 const styles = StyleSheet.create({
   whiteCard: {
-    backgroundColor: colors.surfaceWhite,
     borderRadius: radius.xl,
     borderCurve: 'continuous',
     boxShadow: shadows.card,
@@ -199,7 +215,6 @@ const styles = StyleSheet.create({
     width: 42,
     height: 42,
     borderRadius: radius.full,
-    backgroundColor: colors.surfaceWhite,
     alignItems: 'center',
     justifyContent: 'center',
     boxShadow: shadows.card,
@@ -209,7 +224,6 @@ const styles = StyleSheet.create({
     height: 42,
   },
   headerTitle: {
-    ...typography.title,
     fontSize: 18,
     flex: 1,
     textAlign: 'center',
@@ -217,11 +231,6 @@ const styles = StyleSheet.create({
   rightBtnText: {
     fontSize: 15,
     fontWeight: '700',
-    color: colors.charcoalPrimary,
-  },
-  pressed: {
-    opacity: 0.75,
-    transform: [{ scale: 0.96 }],
   },
   solidButton: {
     minHeight: 52,
@@ -248,13 +257,10 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   emptyTitle: {
-    ...typography.sectionTitle,
     marginTop: spacing.xs,
     textAlign: 'center',
   },
   emptyDesc: {
-    ...typography.body,
-    color: colors.textMuted,
     textAlign: 'center',
     lineHeight: 20,
   },

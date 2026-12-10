@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import {
   Alert,
   Modal,
@@ -33,7 +33,14 @@ import {
   type RecurringTemplateView,
 } from '@/services/recurring-service';
 import { listSavingsGoals, type SavingsGoalView } from '@/services/savings-service';
-import { colors, DOCK_CLEARANCE, radius, shadows, spacing, typography } from '@/theme';
+import {
+  DOCK_CLEARANCE,
+  radius,
+  shadows,
+  spacing,
+  type AppThemeColors,
+} from '@/theme';
+import { useAppTheme } from '@/theme-context';
 import { formatRupiah, parseRupiahInput } from '@/utils/currency';
 import { formatShortDateId, toLocalDateKey } from '@/utils/date-format';
 import { createId } from '@/utils/id';
@@ -56,6 +63,8 @@ function buildDueBadgeText(item: RecurringTemplateView): string {
 export function PlanScreen() {
   const db = useSQLiteContext();
   const router = useRouter();
+  const { colors, typography } = useAppTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
 
   const [segment, setSegment] = useState<PlanSegment>('recurring');
   const [dueForConfirm, setDueForConfirm] = useState<RecurringTemplateView[]>([]);
@@ -199,7 +208,7 @@ export function PlanScreen() {
           <RefreshControl
             refreshing={refreshing}
             onRefresh={onRefresh}
-            tintColor={colors.charcoalPrimary}
+            tintColor={colors.textPrimary}
           />
         }
       >
@@ -435,7 +444,8 @@ export function PlanScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+function createStyles(colors: AppThemeColors) {
+  return StyleSheet.create({
   safeArea: {
     flex: 1,
     backgroundColor: colors.warmAlabaster,
@@ -530,8 +540,7 @@ const styles = StyleSheet.create({
     gap: spacing.sm + 2,
   },
   btnWhite: {
-    flex: 1.2,
-    backgroundColor: colors.surfaceWhite,
+    backgroundColor: '#FFFFFF',
     borderRadius: radius.full,
     paddingVertical: spacing.md - 1,
     alignItems: 'center',
@@ -539,7 +548,7 @@ const styles = StyleSheet.create({
   btnWhiteText: {
     fontSize: 13,
     fontWeight: '800',
-    color: colors.charcoalPrimary,
+    color: '#111315',
   },
   btnGlass: {
     flex: 1,
@@ -584,7 +593,7 @@ const styles = StyleSheet.create({
   },
   modalBackdrop: {
     flex: 1,
-    backgroundColor: 'rgba(17, 19, 21, 0.45)',
+    backgroundColor: colors.backdrop,
     justifyContent: 'flex-end',
   },
   modalSheet: {
@@ -629,3 +638,4 @@ const styles = StyleSheet.create({
     marginTop: spacing.xs,
   },
 });
+}

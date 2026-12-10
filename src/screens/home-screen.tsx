@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import {
   Alert,
   Platform,
@@ -40,7 +40,15 @@ import {
   type TransactionListItem,
   type WalletWithSummary,
 } from '@/services/wallet-category-service';
-import { colors, DOCK_CLEARANCE, radius, shadows, spacing, typography } from '@/theme';
+import {
+  DOCK_CLEARANCE,
+  getTypography,
+  radius,
+  shadows,
+  spacing,
+  type AppThemeColors,
+} from '@/theme';
+import { useAppTheme } from '@/theme-context';
 import { formatRupiah } from '@/utils/currency';
 import { getCycleRange } from '@/utils/cycle-date';
 import { toLocalDateKey } from '@/utils/date-format';
@@ -55,6 +63,8 @@ interface QuickActionItem {
 export function HomeScreen() {
   const db = useSQLiteContext();
   const router = useRouter();
+  const { colors, typography } = useAppTheme();
+  const styles = useMemo(() => createStyles(colors, typography), [colors, typography]);
 
   const [totalActiveBalance, setTotalActiveBalance] = useState(0);
   const [cycleIncome, setCycleIncome] = useState(0);
@@ -188,7 +198,7 @@ export function HomeScreen() {
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
         refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.charcoalPrimary} />
+          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.textPrimary} />
         }
       >
         {/* Brand Header (V3.3 Monochrome S Logo + SAVE 2 SAFE Wordmark) */}
@@ -203,7 +213,7 @@ export function HomeScreen() {
               onPress={() => router.push('/transactions')}
               contentStyle={styles.iconCircle}
             >
-              <AppIcon name="receipt" size={19} color={colors.charcoalPrimary} />
+              <AppIcon name="receipt" size={19} color={colors.textPrimary} />
             </PressableScale>
             <PressableScale
               accessibilityRole="button"
@@ -213,7 +223,7 @@ export function HomeScreen() {
               onPress={() => router.push('/settings')}
               contentStyle={styles.iconCircle}
             >
-              <AppIcon name="settings" size={19} color={colors.charcoalPrimary} />
+              <AppIcon name="settings" size={19} color={colors.textPrimary} />
             </PressableScale>
           </View>
         </View>
@@ -237,7 +247,7 @@ export function HomeScreen() {
               <AppIcon
                 name={hideBalance ? 'eye_off' : 'eye'}
                 size={18}
-                color={colors.charcoalPrimary}
+                color={colors.textPrimary}
               />
             </PressableScale>
           </View>
@@ -281,7 +291,7 @@ export function HomeScreen() {
               style={{ flex: 1 }}
               contentStyle={styles.quickActionCard}
             >
-              <AppIcon name={qa.icon} size={19} color={colors.charcoalPrimary} />
+              <AppIcon name={qa.icon} size={19} color={colors.textPrimary} />
               <Text style={styles.quickActionLabel} numberOfLines={1}>
                 {qa.label}
               </Text>
@@ -439,7 +449,11 @@ export function HomeScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+function createStyles(
+  colors: AppThemeColors,
+  typography: ReturnType<typeof getTypography>
+) {
+  return StyleSheet.create({
   safeArea: {
     flex: 1,
     backgroundColor: colors.warmAlabaster,
@@ -617,7 +631,7 @@ const styles = StyleSheet.create({
   },
   dueConfirmBtn: {
     flex: 1.2,
-    backgroundColor: colors.surfaceWhite,
+    backgroundColor: '#FFFFFF',
     borderRadius: radius.full,
     paddingVertical: spacing.sm + 2,
     alignItems: 'center',
@@ -625,7 +639,7 @@ const styles = StyleSheet.create({
   dueConfirmText: {
     fontSize: 12,
     fontWeight: '800',
-    color: colors.charcoalPrimary,
+    color: '#111315',
   },
   dueDetailBtn: {
     flex: 1,
@@ -640,3 +654,4 @@ const styles = StyleSheet.create({
     color: colors.textOnSolid,
   },
 });
+}

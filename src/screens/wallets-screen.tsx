@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import {
   Pressable,
   RefreshControl,
@@ -19,13 +19,23 @@ import {
   WALLET_TYPE_LABELS,
   type WalletsOverviewSummary,
 } from '@/services/wallet-category-service';
-import { colors, DOCK_CLEARANCE, radius, shadows, spacing, typography } from '@/theme';
+import {
+  DOCK_CLEARANCE,
+  getTypography,
+  radius,
+  shadows,
+  spacing,
+  type AppThemeColors,
+} from '@/theme';
+import { useAppTheme } from '@/theme-context';
 import { formatRupiah } from '@/utils/currency';
 import { getCycleRange } from '@/utils/cycle-date';
 
 export function WalletsScreen() {
   const db = useSQLiteContext();
   const router = useRouter();
+  const { colors, typography } = useAppTheme();
+  const styles = useMemo(() => createStyles(colors, typography), [colors, typography]);
 
   const [summary, setSummary] = useState<WalletsOverviewSummary>({
     wallets: [],
@@ -72,7 +82,7 @@ export function WalletsScreen() {
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
         refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.charcoalPrimary} />
+          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.textPrimary} />
         }
       >
         {/* Solid Summary Row (Charcoal Active + Terracotta Separate Vault) */}
@@ -215,7 +225,11 @@ export function WalletsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+function createStyles(
+  colors: AppThemeColors,
+  typography: ReturnType<typeof getTypography>
+) {
+  return StyleSheet.create({
   safeArea: {
     flex: 1,
     backgroundColor: colors.warmAlabaster,
@@ -320,3 +334,4 @@ const styles = StyleSheet.create({
     padding: spacing.lg,
   },
 });
+}

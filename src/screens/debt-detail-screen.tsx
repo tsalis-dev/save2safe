@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import {
   Alert,
   Modal,
@@ -32,7 +32,13 @@ import {
   cancelDebtDueNotification,
   scheduleDebtDueNotification,
 } from '@/services/notification-service';
-import { colors, radius, shadows, spacing, typography } from '@/theme';
+import {
+  radius,
+  shadows,
+  spacing,
+  type AppThemeColors,
+} from '@/theme';
+import { useAppTheme } from '@/theme-context';
 import { formatRupiah, parseRupiahInput } from '@/utils/currency';
 import { formatShortDateId } from '@/utils/date-format';
 import { createId } from '@/utils/id';
@@ -40,6 +46,8 @@ import { createId } from '@/utils/id';
 export function DebtDetailScreen() {
   const db = useSQLiteContext();
   const router = useRouter();
+  const { colors, typography } = useAppTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   const { id } = useLocalSearchParams<{ id: string }>();
 
   const [debt, setDebt] = useState<DebtView | null>(null);
@@ -218,7 +226,7 @@ export function DebtDetailScreen() {
           <RefreshControl
             refreshing={refreshing}
             onRefresh={onRefresh}
-            tintColor={colors.charcoalPrimary}
+            tintColor={colors.textPrimary}
           />
         }
       >
@@ -242,7 +250,7 @@ export function DebtDetailScreen() {
 
           <AnimatedProgressBar
             percent={Math.min(100, Math.max(debt.progressPercent > 0 ? 4 : 0, debt.progressPercent))}
-            fillColor={colors.surfaceWhite}
+            fillColor="#FFFFFF"
             trackColor="rgba(255, 255, 255, 0.25)"
             height={8}
             style={{ marginTop: spacing.sm }}
@@ -388,12 +396,12 @@ export function DebtDetailScreen() {
                       <AppIcon
                         name={w.icon}
                         size={15}
-                        color={active ? colors.textOnSolid : w.color}
+                        color={active ? colors.ctaText : w.color}
                       />
                       <Text
                         style={[
                           styles.walletChipText,
-                          active && { color: colors.textOnSolid },
+                          active && { color: colors.ctaText },
                         ]}
                       >
                         {w.name}
@@ -434,7 +442,8 @@ export function DebtDetailScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+function createStyles(colors: AppThemeColors) {
+  return StyleSheet.create({
   safeArea: {
     flex: 1,
     backgroundColor: colors.warmAlabaster,
@@ -558,7 +567,7 @@ const styles = StyleSheet.create({
   },
   modalBackdrop: {
     flex: 1,
-    backgroundColor: 'rgba(17, 19, 21, 0.45)',
+    backgroundColor: colors.backdrop,
     justifyContent: 'flex-end',
   },
   modalSheet: {
@@ -624,7 +633,7 @@ const styles = StyleSheet.create({
     boxShadow: shadows.card,
   },
   walletChipActive: {
-    backgroundColor: colors.charcoalPrimary,
+    backgroundColor: colors.ctaBg,
   },
   walletChipText: {
     fontSize: 12,
@@ -646,3 +655,4 @@ const styles = StyleSheet.create({
     marginTop: spacing.xs,
   },
 });
+}

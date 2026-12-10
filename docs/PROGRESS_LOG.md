@@ -454,3 +454,20 @@
 - `npm run typecheck` (`tsc --noEmit`): **PASS (0 error)**.
 - `npx @expo/agent-cli typecheck`: **PASS (0 error)**.
 - `npm test` (`jest`): **PASS — 12/12 test suites, 55/55 tests lulus**.
+
+
+---
+
+## [2026-12-10] Sesi 2 (Lanjutan 7) — Implementasi Dark Mode V3.3 (Otomatis / Terang / Gelap) di Seluruh Aplikasi
+
+### Ringkasan Pekerjaan
+1. **Palet Dark Mode Obsidian V3.3 & Theme Context**:
+   - Memperbarui `app.json` (`userInterfaceStyle: "automatic"`), `src/theme.ts` (`lightColors`, `darkColors`, `getTypography`, token kontras tinggi `ctaBg`/`ctaText`/`dockBg`/`dockAddBg`/`brandWordmark`), dan membangun `src/theme-context.tsx` (`AppThemeProvider` + `useAppTheme`) yang menyimpan pilihan `theme_mode` (`system` / `light` / `dark`) di SQLite `app_settings`.
+2. **Migrasi Penuh 100% Layar & Komponen ke Tema Dinamis**:
+   - Memperbarui `RootLayout`, `(tabs)/_layout.tsx`, seluruh komponen bersama (`BrandLogoMark`/`BrandWordmark`, `SplitFloatingDock`, `SegmentedControl`, `WhiteCard`, `SolidButton`, `ScreenHeader`, `SafeVaultCard`, `TransactionRow`, `CashflowBarChart`, `WalletTrendChart`), serta seluruh 16 layar aplikasi agar langsung berubah mulus antara Mode Terang & Mode Gelap tanpa restart aplikasi.
+   - Menambahkan kartu **Mode Tema (`Otomatis` / `Terang` / `Gelap`)** dengan `SegmentedControl` meluncur di halaman **Pengaturan** (`settings-screen.tsx`).
+
+### Hasil Verifikasi
+- `npm run typecheck` (`tsc --noEmit`): **PASS (0 error)**.
+- `npx @expo/agent-cli typecheck`: **PASS (0 error)**.
+- `npm test` (`jest`): **PASS — 12/12 test suites, 55/55 tests lulus**.

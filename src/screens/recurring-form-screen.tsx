@@ -32,7 +32,13 @@ import {
   type RecurringType,
 } from '@/services/recurring-service';
 import { listCategories } from '@/services/wallet-category-service';
-import { colors, radius, shadows, spacing, typography } from '@/theme';
+import {
+  radius,
+  shadows,
+  spacing,
+  type AppThemeColors,
+} from '@/theme';
+import { useAppTheme } from '@/theme-context';
 import { formatRupiah, parseRupiahInput } from '@/utils/currency';
 import { formatShortDateId, toLocalDateKey } from '@/utils/date-format';
 import { createId } from '@/utils/id';
@@ -57,6 +63,8 @@ function buildNextDateForDay(dayOfMonth: number): string {
 export function RecurringFormScreen() {
   const db = useSQLiteContext();
   const router = useRouter();
+  const { colors, typography } = useAppTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   const { id } = useLocalSearchParams<{ id?: string }>();
   const isEditing = Boolean(id);
 
@@ -382,7 +390,7 @@ export function RecurringFormScreen() {
                 </View>
                 {!autoRecord ? (
                   <View style={styles.checkBadge}>
-                    <AppIcon name="check" size={15} color={colors.charcoalPrimary} strokeWidth={2.6} />
+                    <AppIcon name="check" size={15} color="#111315" strokeWidth={2.6} />
                   </View>
                 ) : null}
               </Pressable>
@@ -401,7 +409,7 @@ export function RecurringFormScreen() {
                 </View>
                 {autoRecord ? (
                   <View style={styles.checkBadge}>
-                    <AppIcon name="check" size={15} color={colors.charcoalPrimary} strokeWidth={2.6} />
+                    <AppIcon name="check" size={15} color="#111315" strokeWidth={2.6} />
                   </View>
                 ) : null}
               </Pressable>
@@ -474,7 +482,7 @@ export function RecurringFormScreen() {
                           style={[
                             typography.cardTitle,
                             { flex: 1 },
-                            active && { color: colors.textOnSolid },
+                            active && { color: colors.ctaText },
                           ]}
                         >
                           {w.name}
@@ -506,7 +514,7 @@ export function RecurringFormScreen() {
                           style={[
                             typography.cardTitle,
                             { flex: 1 },
-                            active && { color: colors.textOnSolid },
+                            active && { color: colors.ctaText },
                           ]}
                         >
                           {c.name}
@@ -550,7 +558,8 @@ export function RecurringFormScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+function createStyles(colors: AppThemeColors) {
+  return StyleSheet.create({
   safeArea: {
     flex: 1,
     backgroundColor: colors.warmAlabaster,
@@ -575,7 +584,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   switchPillActive: {
-    backgroundColor: colors.charcoalPrimary,
+    backgroundColor: colors.ctaBg,
   },
   switchText: {
     fontSize: 12,
@@ -583,7 +592,7 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
   },
   switchTextActive: {
-    color: colors.textOnSolid,
+    color: colors.ctaText,
   },
   fieldGroup: {
     gap: spacing.sm,
@@ -671,7 +680,7 @@ const styles = StyleSheet.create({
     boxShadow: shadows.card,
   },
   freqChipActive: {
-    backgroundColor: colors.charcoalPrimary,
+    backgroundColor: colors.ctaBg,
   },
   freqText: {
     fontSize: 12,
@@ -679,7 +688,7 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
   },
   freqTextActive: {
-    color: colors.textOnSolid,
+    color: colors.ctaText,
   },
   dateBadgeBanner: {
     flexDirection: 'row',
@@ -724,7 +733,7 @@ const styles = StyleSheet.create({
     width: 26,
     height: 26,
     borderRadius: radius.full,
-    backgroundColor: colors.surfaceWhite,
+    backgroundColor: '#FFFFFF',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -735,7 +744,7 @@ const styles = StyleSheet.create({
   },
   modalBackdrop: {
     flex: 1,
-    backgroundColor: 'rgba(17, 19, 21, 0.45)',
+    backgroundColor: colors.backdrop,
     justifyContent: 'flex-end',
   },
   modalSheet: {
@@ -762,7 +771,7 @@ const styles = StyleSheet.create({
     boxShadow: shadows.card,
   },
   pickerRowActive: {
-    backgroundColor: colors.charcoalPrimary,
+    backgroundColor: colors.ctaBg,
   },
   dayGrid: {
     flexDirection: 'row',
@@ -791,3 +800,4 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
 });
+}

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   Alert,
   Modal,
@@ -25,13 +25,14 @@ import {
   type SavingsGoalView,
 } from '@/services/savings-service';
 import {
-  colors,
+  getTypography,
   radius,
   shadows,
   spacing,
-  typography,
   WALLET_SOLID_COLORS,
+  type AppThemeColors,
 } from '@/theme';
+import { useAppTheme } from '@/theme-context';
 import { formatRupiah, parseRupiahInput } from '@/utils/currency';
 import { createId } from '@/utils/id';
 
@@ -59,6 +60,8 @@ export function SavingsTabSection({
   onRefresh,
 }: SavingsTabSectionProps) {
   const db = useSQLiteContext();
+  const { colors, typography, isDark } = useAppTheme();
+  const styles = useMemo(() => createStyles(colors, typography), [colors, typography]);
 
   // Create / Edit Goal Modal
   const [goalModalOpen, setGoalModalOpen] = useState(false);
@@ -255,7 +258,12 @@ export function SavingsTabSection({
               onPress={() => openEditModal(goal)}
               style={({ pressed }) => [
                 styles.goalCard,
-                { backgroundColor: goal.color },
+                {
+                  backgroundColor:
+                    isDark && goal.color.toLowerCase() === '#111315'
+                      ? '#1E242E'
+                      : goal.color,
+                },
                 pressed && { opacity: 0.93 },
               ]}
             >
@@ -310,7 +318,7 @@ export function SavingsTabSection({
 
               <AnimatedProgressBar
                 percent={Math.min(100, Math.max(goal.percent > 0 ? 4 : 0, goal.percent))}
-                fillColor={colors.surfaceWhite}
+                fillColor="#FFFFFF"
                 trackColor="rgba(255, 255, 255, 0.25)"
                 height={8}
               />
@@ -389,7 +397,7 @@ export function SavingsTabSection({
                     <AppIcon
                       name={ico}
                       size={18}
-                      color={active ? colors.textOnSolid : colors.charcoalPrimary}
+                      color={active ? colors.textOnSolid : colors.textPrimary}
                     />
                   </Pressable>
                 );
@@ -411,7 +419,7 @@ export function SavingsTabSection({
                     <Text
                       style={[
                         styles.chipOptionText,
-                        linkedWalletId === '' && { color: colors.textOnSolid },
+                        linkedWalletId === '' && { color: colors.ctaText },
                       ]}
                     >
                       Tanpa Dompet Khusus
@@ -425,7 +433,7 @@ export function SavingsTabSection({
                         onPress={() => setLinkedWalletId(w.id)}
                         style={[styles.chipOption, active && styles.chipOptionActive]}
                       >
-                        <Text style={[styles.chipOptionText, active && { color: colors.textOnSolid }]}>
+                        <Text style={[styles.chipOptionText, active && { color: colors.ctaText }]}>
                           {w.name}
                         </Text>
                       </Pressable>
@@ -515,7 +523,7 @@ export function SavingsTabSection({
                         onPress={() => setActionWalletId(w.id)}
                         style={[styles.chipOption, active && styles.chipOptionActive]}
                       >
-                        <Text style={[styles.chipOptionText, active && { color: colors.textOnSolid }]}>
+                        <Text style={[styles.chipOptionText, active && { color: colors.ctaText }]}>
                           {w.name}
                         </Text>
                       </Pressable>
@@ -528,7 +536,7 @@ export function SavingsTabSection({
                     <Text
                       style={[
                         styles.chipOptionText,
-                        actionWalletId === '' && { color: colors.textOnSolid },
+                        actionWalletId === '' && { color: colors.ctaText },
                       ]}
                     >
                       Catat Saja (Tanpa Potong Dompet)
@@ -568,7 +576,11 @@ export function SavingsTabSection({
   );
 }
 
-const styles = StyleSheet.create({
+function createStyles(
+  colors: AppThemeColors,
+  typography: ReturnType<typeof getTypography>
+) {
+  return StyleSheet.create({
   totalCard: {
     gap: 4,
   },
@@ -632,7 +644,7 @@ const styles = StyleSheet.create({
     gap: spacing.xs + 2,
   },
   depositPill: {
-    backgroundColor: colors.surfaceWhite,
+    backgroundColor: '#FFFFFF',
     borderRadius: radius.full,
     paddingHorizontal: spacing.md + 2,
     paddingVertical: spacing.sm + 1,
@@ -640,7 +652,7 @@ const styles = StyleSheet.create({
   depositText: {
     fontSize: 12,
     fontWeight: '800',
-    color: colors.charcoalPrimary,
+    color: '#111315',
   },
   withdrawPill: {
     backgroundColor: colors.glassWhite,
@@ -666,7 +678,7 @@ const styles = StyleSheet.create({
   },
   modalBackdrop: {
     flex: 1,
-    backgroundColor: 'rgba(17, 19, 21, 0.45)',
+    backgroundColor: colors.backdrop,
     justifyContent: 'flex-end',
   },
   modalSheet: {
@@ -752,7 +764,7 @@ const styles = StyleSheet.create({
     boxShadow: shadows.card,
   },
   chipOptionActive: {
-    backgroundColor: colors.charcoalPrimary,
+    backgroundColor: colors.ctaBg,
   },
   chipOptionText: {
     fontSize: 12,
@@ -765,3 +777,4 @@ const styles = StyleSheet.create({
     marginTop: spacing.xs,
   },
 });
+}

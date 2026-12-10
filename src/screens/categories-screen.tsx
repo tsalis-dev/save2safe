@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import {
   Alert,
   Modal,
@@ -29,17 +29,20 @@ import {
 } from '@/services/wallet-category-service';
 import {
   CATEGORY_SOLID_COLORS,
-  colors,
+  getTypography,
   radius,
   shadows,
   spacing,
-  typography,
+  type AppThemeColors,
 } from '@/theme';
+import { useAppTheme } from '@/theme-context';
 import { createId } from '@/utils/id';
 
 export function CategoriesScreen() {
   const db = useSQLiteContext();
   const router = useRouter();
+  const { colors, typography } = useAppTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
 
   const [kind, setKind] = useState<CategoryKind>('expense');
   const [categories, setCategories] = useState<Category[]>([]);
@@ -249,7 +252,7 @@ export function CategoriesScreen() {
                     <AppIcon
                       name={item.key}
                       size={20}
-                      color={active ? colors.textOnSolid : colors.charcoalPrimary}
+                      color={active ? colors.textOnSolid : colors.textPrimary}
                     />
                   </Pressable>
                 );
@@ -287,7 +290,8 @@ export function CategoriesScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+function createStyles(colors: AppThemeColors) {
+  return StyleSheet.create({
   safeArea: {
     flex: 1,
     backgroundColor: colors.warmAlabaster,
@@ -340,7 +344,7 @@ const styles = StyleSheet.create({
   },
   modalBackdrop: {
     flex: 1,
-    backgroundColor: 'rgba(17, 19, 21, 0.45)',
+    backgroundColor: colors.backdrop,
     justifyContent: 'flex-end',
   },
   modalSheet: {
@@ -408,3 +412,4 @@ const styles = StyleSheet.create({
     marginTop: spacing.xs,
   },
 });
+}

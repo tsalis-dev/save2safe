@@ -2,7 +2,8 @@ import React, { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, Line, Polyline, Rect } from 'react-native-svg';
 import type { WalletDailyExpenseTrend } from '@/services/analytics-service';
-import { colors, radius, spacing, typography } from '@/theme';
+import { radius, spacing } from '@/theme';
+import { useAppTheme } from '@/theme-context';
 import { formatRupiah } from '@/utils/currency';
 
 interface WalletTrendChartProps {
@@ -31,6 +32,7 @@ export function WalletTrendChart({
   onNextCycle,
   canGoNext = true,
 }: WalletTrendChartProps) {
+  const { colors, typography } = useAppTheme();
   const [selectedIdx, setSelectedIdx] = useState<number | null>(null);
 
   const activeIdx = useMemo(() => {
@@ -70,7 +72,7 @@ export function WalletTrendChart({
     <View style={styles.container}>
       {/* Header + Prev/Next Cycle */}
       <View style={styles.headerRow}>
-        <Text style={styles.title} numberOfLines={1}>
+        <Text style={[typography.cardTitle, styles.title]} numberOfLines={1}>
           Tren Pengeluaran — {cycleLabel}
         </Text>
         <View style={styles.navRow}>
@@ -81,9 +83,13 @@ export function WalletTrendChart({
               setSelectedIdx(null);
               onPrevCycle();
             }}
-            style={({ pressed }) => [styles.navBtn, pressed && { opacity: 0.6 }]}
+            style={({ pressed }) => [
+              styles.navBtn,
+              { backgroundColor: colors.warmAlabaster },
+              pressed && { opacity: 0.6 },
+            ]}
           >
-            <Text style={styles.navArrow}>←</Text>
+            <Text style={[styles.navArrow, { color: colors.textPrimary }]}>←</Text>
           </Pressable>
           <Pressable
             accessibilityRole="button"
@@ -95,11 +101,12 @@ export function WalletTrendChart({
             }}
             style={({ pressed }) => [
               styles.navBtn,
+              { backgroundColor: colors.warmAlabaster },
               !canGoNext && { opacity: 0.3 },
               pressed && canGoNext && { opacity: 0.6 },
             ]}
           >
-            <Text style={styles.navArrow}>→</Text>
+            <Text style={[styles.navArrow, { color: colors.textPrimary }]}>→</Text>
           </Pressable>
         </View>
       </View>
@@ -107,15 +114,15 @@ export function WalletTrendChart({
       {/* Active Day Dark Tooltip */}
       {activeCoord ? (
         <View style={styles.tooltipRow}>
-          <View style={styles.tooltipDark}>
-            <Text style={styles.tooltipAmt}>
+          <View style={[styles.tooltipDark, { backgroundColor: colors.charcoalPrimary }]}>
+            <Text style={[styles.tooltipAmt, { color: colors.textOnSolid }]}>
               {formatRupiah(activeCoord.pt.amount)}
             </Text>
-            <Text style={styles.tooltipDate}>
+            <Text style={[styles.tooltipDate, { color: colors.textOnSolidMuted }]}>
               {activeCoord.pt.shortLabel}
             </Text>
           </View>
-          <Text style={styles.totalCycleText}>
+          <Text style={[styles.totalCycleText, { color: colors.textMuted }]}>
             Total: {formatRupiah(trend.totalExpense, { compact: true })}
           </Text>
         </View>
@@ -211,11 +218,11 @@ export function WalletTrendChart({
 
       {/* Bottom Axis Ticks */}
       <View style={styles.axisRow}>
-        <Text style={styles.axisTick}>{firstPt?.shortLabel ?? ''}</Text>
-        <Text style={[styles.axisTick, styles.axisTickActive]}>
+        <Text style={[styles.axisTick, { color: colors.textMuted }]}>{firstPt?.shortLabel ?? ''}</Text>
+        <Text style={[styles.axisTick, styles.axisTickActive, { color: colors.textPrimary }]}>
           {activeCoord?.pt.shortLabel ?? ''}
         </Text>
-        <Text style={styles.axisTick}>{lastPt?.shortLabel ?? ''}</Text>
+        <Text style={[styles.axisTick, { color: colors.textMuted }]}>{lastPt?.shortLabel ?? ''}</Text>
       </View>
     </View>
   );
@@ -232,7 +239,6 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   title: {
-    ...typography.cardTitle,
     fontSize: 14,
     flex: 1,
   },
@@ -244,14 +250,12 @@ const styles = StyleSheet.create({
     width: 30,
     height: 30,
     borderRadius: radius.full,
-    backgroundColor: colors.warmAlabaster,
     alignItems: 'center',
     justifyContent: 'center',
   },
   navArrow: {
     fontSize: 14,
     fontWeight: '700',
-    color: colors.charcoalPrimary,
   },
   tooltipRow: {
     flexDirection: 'row',
@@ -263,7 +267,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
-    backgroundColor: colors.charcoalPrimary,
     borderRadius: radius.md,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.xs + 2,
@@ -271,18 +274,15 @@ const styles = StyleSheet.create({
   tooltipAmt: {
     fontSize: 13,
     fontWeight: '800',
-    color: colors.textOnSolid,
     fontVariant: ['tabular-nums'],
   },
   tooltipDate: {
     fontSize: 11,
     fontWeight: '600',
-    color: colors.textOnSolidMuted,
   },
   totalCycleText: {
     fontSize: 12,
     fontWeight: '700',
-    color: colors.textMuted,
     fontVariant: ['tabular-nums'],
   },
   svgWrap: {
@@ -301,10 +301,8 @@ const styles = StyleSheet.create({
   axisTick: {
     fontSize: 11,
     fontWeight: '600',
-    color: colors.textMuted,
   },
   axisTickActive: {
-    color: colors.textPrimary,
     fontWeight: '800',
   },
 });

@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { MonthlyTrendPoint } from '@/services/analytics-service';
-import { colors, radius, spacing, typography } from '@/theme';
+import { radius, spacing } from '@/theme';
+import { useAppTheme } from '@/theme-context';
 import { formatRupiah } from '@/utils/currency';
 
 interface CashflowBarChartProps {
@@ -18,6 +19,7 @@ const MIN_BAR_HEIGHT = 8;
  * - Tap any month column to inspect exact Rupiah figures
  */
 export function CashflowBarChart({ data }: CashflowBarChartProps) {
+  const { colors, typography } = useAppTheme();
   const [selectedIndex, setSelectedIndex] = useState<number>(Math.max(0, data.length - 1));
 
   const safeIndex = Math.min(selectedIndex, Math.max(0, data.length - 1));
@@ -40,26 +42,26 @@ export function CashflowBarChart({ data }: CashflowBarChartProps) {
         <View style={styles.legendRow}>
           <View style={styles.legendItem}>
             <View style={[styles.legendBar, { backgroundColor: colors.forestEmerald }]} />
-            <Text style={styles.legendText}>Masuk</Text>
+            <Text style={[styles.legendText, { color: colors.textMuted }]}>Masuk</Text>
           </View>
           <View style={styles.legendItem}>
             <View style={[styles.legendBar, { backgroundColor: colors.warmTerracotta }]} />
-            <Text style={styles.legendText}>Keluar</Text>
+            <Text style={[styles.legendText, { color: colors.textMuted }]}>Keluar</Text>
           </View>
         </View>
       </View>
 
       {/* Selected month compact dark tooltip */}
       {selected ? (
-        <View style={styles.tooltipBar}>
-          <Text style={styles.tooltipMonth} numberOfLines={1}>
+        <View style={[styles.tooltipBar, { backgroundColor: colors.charcoalPrimary }]}>
+          <Text style={[styles.tooltipMonth, { color: colors.textOnSolid }]} numberOfLines={1}>
             {selected.fullLabel}
           </Text>
           <View style={styles.tooltipValues}>
             <Text style={[styles.tooltipNum, { color: '#6EE7B7' }]}>
               +{formatRupiah(selected.income, { compact: true }).replace('Rp ', '')}
             </Text>
-            <Text style={styles.tooltipSep}>•</Text>
+            <Text style={[styles.tooltipSep, { color: colors.textOnSolidMuted }]}>•</Text>
             <Text style={[styles.tooltipNum, { color: '#FDBA74' }]}>
               -{formatRupiah(selected.expense, { compact: true }).replace('Rp ', '')}
             </Text>
@@ -82,7 +84,7 @@ export function CashflowBarChart({ data }: CashflowBarChartProps) {
               onPress={() => setSelectedIndex(idx)}
               style={[
                 styles.monthCol,
-                isSelected && styles.monthColSelected,
+                isSelected && { backgroundColor: colors.warmAlabaster },
               ]}
             >
               <View style={styles.barPair}>
@@ -109,7 +111,13 @@ export function CashflowBarChart({ data }: CashflowBarChartProps) {
                   ]}
                 />
               </View>
-              <Text style={[styles.monthLabel, isSelected && styles.monthLabelActive]}>
+              <Text
+                style={[
+                  styles.monthLabel,
+                  { color: isSelected ? colors.textPrimary : colors.textMuted },
+                  isSelected && styles.monthLabelActive,
+                ]}
+              >
                 {item.shortLabel}
               </Text>
             </Pressable>
@@ -148,14 +156,12 @@ const styles = StyleSheet.create({
   legendText: {
     fontSize: 11,
     fontWeight: '600',
-    color: colors.textMuted,
   },
   tooltipBar: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: spacing.sm,
-    backgroundColor: colors.charcoalPrimary,
     borderRadius: radius.md,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
@@ -163,7 +169,6 @@ const styles = StyleSheet.create({
   tooltipMonth: {
     fontSize: 12,
     fontWeight: '700',
-    color: colors.textOnSolid,
     flexShrink: 1,
   },
   tooltipValues: {
@@ -178,7 +183,6 @@ const styles = StyleSheet.create({
   },
   tooltipSep: {
     fontSize: 11,
-    color: colors.textOnSolidMuted,
   },
   barsRow: {
     flexDirection: 'row',
@@ -194,9 +198,6 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.xs + 2,
     borderRadius: radius.md,
   },
-  monthColSelected: {
-    backgroundColor: colors.warmAlabaster,
-  },
   barPair: {
     height: MAX_BAR_HEIGHT,
     flexDirection: 'row',
@@ -210,10 +211,8 @@ const styles = StyleSheet.create({
   monthLabel: {
     fontSize: 11,
     fontWeight: '600',
-    color: colors.textMuted,
   },
   monthLabelActive: {
     fontWeight: '800',
-    color: colors.textPrimary,
   },
 });

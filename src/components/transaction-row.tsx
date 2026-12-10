@@ -2,7 +2,8 @@ import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { IconBadge } from '@/components/app-icon';
 import type { TransactionListItem } from '@/services/wallet-category-service';
-import { colors, radius, spacing, typography } from '@/theme';
+import { radius, spacing } from '@/theme';
+import { useAppTheme } from '@/theme-context';
 import { formatRupiah } from '@/utils/currency';
 import { formatShortDateId, formatTimeId } from '@/utils/date-format';
 
@@ -13,6 +14,7 @@ interface TransactionRowProps {
 }
 
 export function TransactionRow({ item, showTime = true, onPress }: TransactionRowProps) {
+  const { colors, typography } = useAppTheme();
   const isTransfer = item.type === 'transfer';
   const isAdjustment = item.type === 'adjustment';
   const isPositive =
@@ -69,20 +71,23 @@ export function TransactionRow({ item, showTime = true, onPress }: TransactionRo
       accessibilityRole="button"
       accessibilityLabel={`${title}, ${amountText}`}
       onPress={onPress}
-      style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}
+      style={({ pressed }) => [
+        styles.row,
+        pressed && { backgroundColor: colors.warmAlabaster },
+      ]}
     >
       <IconBadge icon={iconName} backgroundColor={iconBg} size={42} />
 
       <View style={styles.center}>
-        <Text style={styles.title} numberOfLines={1}>
+        <Text style={[typography.cardTitle, { fontSize: 14 }]} numberOfLines={1}>
           {title}
         </Text>
-        <Text style={styles.subtitle} numberOfLines={1}>
+        <Text style={[typography.subtext, { fontSize: 12 }]} numberOfLines={1}>
           {metaParts.join(' • ')}
         </Text>
       </View>
 
-      <Text style={[styles.amount, { color: amountColor }]} numberOfLines={1}>
+      <Text style={[typography.amount, { fontSize: 14, color: amountColor }]} numberOfLines={1}>
         {amountText}
       </Text>
     </Pressable>
@@ -98,23 +103,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.lg,
     borderRadius: radius.lg,
   },
-  rowPressed: {
-    backgroundColor: colors.warmAlabaster,
-  },
   center: {
     flex: 1,
     gap: 2,
-  },
-  title: {
-    ...typography.cardTitle,
-    fontSize: 14,
-  },
-  subtitle: {
-    ...typography.subtext,
-    fontSize: 12,
-  },
-  amount: {
-    ...typography.amount,
-    fontSize: 14,
   },
 });

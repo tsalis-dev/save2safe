@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import {
   Alert,
   Modal,
@@ -31,7 +31,14 @@ import {
   type TransactionListItem,
   type WalletWithSummary,
 } from '@/services/wallet-category-service';
-import { colors, radius, shadows, spacing, typography } from '@/theme';
+import {
+  getTypography,
+  radius,
+  shadows,
+  spacing,
+  type AppThemeColors,
+} from '@/theme';
+import { useAppTheme } from '@/theme-context';
 import { formatRupiah, parseRupiahInput } from '@/utils/currency';
 import { getCycleRange, shiftCycleReference } from '@/utils/cycle-date';
 import { createId } from '@/utils/id';
@@ -39,6 +46,8 @@ import { createId } from '@/utils/id';
 export function WalletDetailScreen() {
   const db = useSQLiteContext();
   const router = useRouter();
+  const { colors, typography } = useAppTheme();
+  const styles = useMemo(() => createStyles(colors, typography), [colors, typography]);
   const { id } = useLocalSearchParams<{ id: string }>();
 
   const [wallet, setWallet] = useState<WalletWithSummary | null>(null);
@@ -150,7 +159,7 @@ export function WalletDetailScreen() {
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
         refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.charcoalPrimary} />
+          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.textPrimary} />
         }
       >
         {wallet ? (
@@ -325,7 +334,11 @@ export function WalletDetailScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+function createStyles(
+  colors: AppThemeColors,
+  typography: ReturnType<typeof getTypography>
+) {
+  return StyleSheet.create({
   safeArea: {
     flex: 1,
     backgroundColor: colors.warmAlabaster,
@@ -375,7 +388,7 @@ const styles = StyleSheet.create({
   },
   modalBackdrop: {
     flex: 1,
-    backgroundColor: 'rgba(17, 19, 21, 0.45)',
+    backgroundColor: colors.backdrop,
     justifyContent: 'flex-end',
   },
   modalSheet: {
@@ -442,3 +455,4 @@ const styles = StyleSheet.create({
     marginTop: spacing.xs,
   },
 });
+}

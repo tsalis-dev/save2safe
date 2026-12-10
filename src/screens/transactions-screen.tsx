@@ -21,7 +21,13 @@ import {
   queryTransactions,
   type TransactionListItem,
 } from '@/services/wallet-category-service';
-import { colors, radius, shadows, spacing, typography } from '@/theme';
+import {
+  radius,
+  shadows,
+  spacing,
+  type AppThemeColors,
+} from '@/theme';
+import { useAppTheme } from '@/theme-context';
 import { formatRupiah } from '@/utils/currency';
 import { formatDateGroupHeaderId, toLocalDateKey } from '@/utils/date-format';
 
@@ -37,6 +43,8 @@ interface DateGroup {
 export function TransactionsScreen() {
   const db = useSQLiteContext();
   const router = useRouter();
+  const { colors, typography } = useAppTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
 
   const [search, setSearch] = useState('');
   const [quickFilter, setQuickFilter] = useState<QuickFilter>('all');
@@ -185,7 +193,7 @@ export function TransactionsScreen() {
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
         refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.charcoalPrimary} />
+          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.textPrimary} />
         }
       >
         {groups.length === 0 ? (
@@ -283,13 +291,13 @@ export function TransactionsScreen() {
                 style={[
                   typography.cardTitle,
                   { flex: 1 },
-                  selectedWalletId === '' && { color: colors.textOnSolid },
+                  selectedWalletId === '' && { color: colors.ctaText },
                 ]}
               >
                 Semua Dompet
               </Text>
               {selectedWalletId === '' ? (
-                <AppIcon name="check" size={18} color={colors.textOnSolid} />
+                <AppIcon name="check" size={18} color={colors.ctaText} />
               ) : null}
             </Pressable>
 
@@ -309,12 +317,12 @@ export function TransactionsScreen() {
                     style={[
                       typography.cardTitle,
                       { flex: 1 },
-                      active && { color: colors.textOnSolid },
+                      active && { color: colors.ctaText },
                     ]}
                   >
                     {w.name}
                   </Text>
-                  {active ? <AppIcon name="check" size={18} color={colors.textOnSolid} /> : null}
+                  {active ? <AppIcon name="check" size={18} color={colors.ctaText} /> : null}
                 </Pressable>
               );
             })}
@@ -325,7 +333,8 @@ export function TransactionsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+function createStyles(colors: AppThemeColors) {
+  return StyleSheet.create({
   safeArea: {
     flex: 1,
     backgroundColor: colors.warmAlabaster,
@@ -364,7 +373,7 @@ const styles = StyleSheet.create({
     boxShadow: shadows.card,
   },
   filterChipActive: {
-    backgroundColor: colors.charcoalPrimary,
+    backgroundColor: colors.ctaBg,
   },
   filterChipText: {
     fontSize: 12,
@@ -372,7 +381,7 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
   },
   filterChipTextActive: {
-    color: colors.textOnSolid,
+    color: colors.ctaText,
   },
   scrollContent: {
     paddingHorizontal: spacing.lg,
@@ -407,7 +416,7 @@ const styles = StyleSheet.create({
   },
   modalBackdrop: {
     flex: 1,
-    backgroundColor: 'rgba(17, 19, 21, 0.45)',
+    backgroundColor: colors.backdrop,
     justifyContent: 'flex-end',
   },
   modalSheet: {
@@ -435,6 +444,7 @@ const styles = StyleSheet.create({
     boxShadow: shadows.card,
   },
   walletOptionActive: {
-    backgroundColor: colors.charcoalPrimary,
+    backgroundColor: colors.ctaBg,
   },
 });
+}

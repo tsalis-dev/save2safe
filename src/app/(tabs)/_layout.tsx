@@ -1,7 +1,7 @@
 import React from 'react';
 import { Tabs, useRouter } from 'expo-router';
 import { SplitFloatingDock, type DockTabKey } from '@/components/split-floating-dock';
-import { colors } from '@/theme';
+import { useAppTheme } from '@/theme-context';
 
 const TAB_ROUTES: Record<DockTabKey, '/(tabs)' | '/(tabs)/wallets' | '/(tabs)/analytics' | '/(tabs)/plan'> = {
   index: '/(tabs)',
@@ -12,6 +12,7 @@ const TAB_ROUTES: Record<DockTabKey, '/(tabs)' | '/(tabs)/wallets' | '/(tabs)/an
 
 export default function TabsLayout() {
   const router = useRouter();
+  const { colors } = useAppTheme();
 
   return (
     <Tabs

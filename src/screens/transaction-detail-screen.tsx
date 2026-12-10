@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import {
   Alert,
   Modal,
@@ -25,13 +25,21 @@ import {
   getTransactionDetailById,
   type TransactionListItem,
 } from '@/services/wallet-category-service';
-import { colors, radius, spacing, typography } from '@/theme';
+import {
+  getTypography,
+  radius,
+  spacing,
+  type AppThemeColors,
+} from '@/theme';
+import { useAppTheme } from '@/theme-context';
 import { formatRupiah } from '@/utils/currency';
 import { formatFullDateTimeId } from '@/utils/date-format';
 
 export function TransactionDetailScreen() {
   const db = useSQLiteContext();
   const router = useRouter();
+  const { colors, typography } = useAppTheme();
+  const styles = useMemo(() => createStyles(colors, typography), [colors, typography]);
   const { id } = useLocalSearchParams<{ id: string }>();
 
   const [tx, setTx] = useState<TransactionListItem | null>(null);
@@ -301,9 +309,9 @@ export function TransactionDetailScreen() {
                         setZoomScale(1);
                         setZoomOpen(true);
                       }}
-                      style={[styles.miniPill, { backgroundColor: colors.charcoalPrimary }]}
+                      style={[styles.miniPill, { backgroundColor: colors.ctaBg }]}
                     >
-                      <Text style={[styles.miniPillText, { color: colors.textOnSolid }]}>
+                      <Text style={[styles.miniPillText, { color: colors.ctaText }]}>
                         Perbesar Foto
                       </Text>
                     </Pressable>
@@ -329,9 +337,9 @@ export function TransactionDetailScreen() {
                 </View>
                 <Pressable
                   onPress={handleReplaceReceipt}
-                  style={[styles.miniPill, { backgroundColor: colors.charcoalPrimary }]}
+                  style={[styles.miniPill, { backgroundColor: colors.ctaBg }]}
                 >
-                  <Text style={[styles.miniPillText, { color: colors.textOnSolid }]}>
+                  <Text style={[styles.miniPillText, { color: colors.ctaText }]}>
                     Tambah
                   </Text>
                 </Pressable>
@@ -412,7 +420,11 @@ export function TransactionDetailScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+function createStyles(
+  colors: AppThemeColors,
+  typography: ReturnType<typeof getTypography>
+) {
+  return StyleSheet.create({
   safeArea: {
     flex: 1,
     backgroundColor: colors.warmAlabaster,
@@ -543,3 +555,4 @@ const styles = StyleSheet.create({
     height: 520,
   },
 });
+}

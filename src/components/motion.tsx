@@ -19,7 +19,8 @@ import Animated, {
   useSharedValue,
   withTiming,
 } from 'react-native-reanimated';
-import { colors, radius, shadows, spacing } from '@/theme';
+import { radius, shadows, spacing } from '@/theme';
+import { useAppTheme } from '@/theme-context';
 
 export const EASE_OUT = Easing.bezier(0.23, 1, 0.32, 1);
 export const EASE_IN_OUT = Easing.bezier(0.77, 0, 0.175, 1);
@@ -177,7 +178,7 @@ export function FadeSlideIn({
 export function AnimatedProgressBar({
   percent,
   fillColor,
-  trackColor = colors.surfaceMuted,
+  trackColor,
   height = 8,
   style,
 }: {
@@ -187,6 +188,8 @@ export function AnimatedProgressBar({
   height?: number;
   style?: StyleProp<ViewStyle>;
 }) {
+  const { colors } = useAppTheme();
+  const resolvedTrack = trackColor ?? colors.surfaceMuted;
   const clamped = Math.min(100, Math.max(0, percent));
   const widthPct = useSharedValue(clamped);
 
@@ -210,7 +213,7 @@ export function AnimatedProgressBar({
         {
           height,
           borderRadius: radius.full,
-          backgroundColor: trackColor,
+          backgroundColor: resolvedTrack,
           overflow: 'hidden',
           position: 'relative',
         },
@@ -253,6 +256,7 @@ export function SegmentedControl<T extends string>({
   onChange: (next: T) => void;
   style?: StyleProp<ViewStyle>;
 }) {
+  const { colors } = useAppTheme();
   const [layouts, setLayouts] = useState<Record<string, { x: number; width: number }>>({});
   const indicatorX = useSharedValue(0);
   const indicatorW = useSharedValue(0);
@@ -290,8 +294,21 @@ export function SegmentedControl<T extends string>({
   }));
 
   return (
-    <View style={[styles.segmentContainer, style]}>
-      <Animated.View pointerEvents="none" style={[styles.segmentIndicator, pillStyle]} />
+    <View
+      style={[
+        styles.segmentContainer,
+        { backgroundColor: colors.surfaceWhite },
+        style,
+      ]}
+    >
+      <Animated.View
+        pointerEvents="none"
+        style={[
+          styles.segmentIndicator,
+          { backgroundColor: colors.ctaBg },
+          pillStyle,
+        ]}
+      />
       {options.map((opt) => {
         const active = opt.key === value;
         return (
@@ -318,7 +335,10 @@ export function SegmentedControl<T extends string>({
             style={styles.segmentItem}
           >
             <Text
-              style={[styles.segmentText, active && styles.segmentTextActive]}
+              style={[
+                styles.segmentText,
+                { color: active ? colors.ctaText : colors.textSecondary },
+              ]}
               numberOfLines={1}
             >
               {opt.label}
@@ -333,7 +353,6 @@ export function SegmentedControl<T extends string>({
 const styles = StyleSheet.create({
   segmentContainer: {
     flexDirection: 'row',
-    backgroundColor: colors.surfaceWhite,
     borderRadius: radius.full,
     padding: spacing.xs,
     position: 'relative',
@@ -345,7 +364,6 @@ const styles = StyleSheet.create({
     bottom: spacing.xs,
     left: 0,
     borderRadius: radius.full,
-    backgroundColor: colors.charcoalPrimary,
   },
   segmentItem: {
     flex: 1,
@@ -358,9 +376,5 @@ const styles = StyleSheet.create({
   segmentText: {
     fontSize: 12.5,
     fontWeight: '700',
-    color: colors.textSecondary,
-  },
-  segmentTextActive: {
-    color: colors.textOnSolid,
   },
 });

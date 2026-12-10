@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import {
   Pressable,
   RefreshControl,
@@ -19,13 +19,23 @@ import {
   type AnalyticsReport,
 } from '@/services/analytics-service';
 import { getAppSetting } from '@/services/wallet-category-service';
-import { colors, DOCK_CLEARANCE, radius, shadows, spacing, typography } from '@/theme';
+import {
+  DOCK_CLEARANCE,
+  getTypography,
+  radius,
+  shadows,
+  spacing,
+  type AppThemeColors,
+} from '@/theme';
+import { useAppTheme } from '@/theme-context';
 import { formatRupiah } from '@/utils/currency';
 import { shiftCycleReference } from '@/utils/cycle-date';
 
 export function AnalyticsScreen() {
   const db = useSQLiteContext();
   const router = useRouter();
+  const { colors, typography } = useAppTheme();
+  const styles = useMemo(() => createStyles(colors, typography), [colors, typography]);
 
   const [cycleStartDay, setCycleStartDay] = useState(1);
   const [cycleOffset, setCycleOffset] = useState(0);
@@ -93,7 +103,7 @@ export function AnalyticsScreen() {
           <RefreshControl
             refreshing={refreshing}
             onRefresh={onRefresh}
-            tintColor={colors.charcoalPrimary}
+            tintColor={colors.textPrimary}
           />
         }
       >
@@ -332,7 +342,11 @@ export function AnalyticsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+function createStyles(
+  colors: AppThemeColors,
+  typography: ReturnType<typeof getTypography>
+) {
+  return StyleSheet.create({
   safeArea: {
     flex: 1,
     backgroundColor: colors.warmAlabaster,
@@ -365,7 +379,7 @@ const styles = StyleSheet.create({
   cycleArrow: {
     fontSize: 16,
     fontWeight: '800',
-    color: colors.charcoalPrimary,
+    color: colors.textPrimary,
   },
   cycleCenter: {
     flex: 1,
@@ -586,3 +600,4 @@ const styles = StyleSheet.create({
     color: colors.textOnSolidMuted,
   },
 });
+}

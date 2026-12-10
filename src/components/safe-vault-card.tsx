@@ -3,6 +3,7 @@ import { StyleProp, StyleSheet, Text, View, ViewStyle } from 'react-native';
 import { AppIcon, type AppIconName } from '@/components/app-icon';
 import { PressableScale } from '@/components/motion';
 import { colors, radius, shadows, spacing } from '@/theme';
+import { useAppTheme } from '@/theme-context';
 import { formatRupiah } from '@/utils/currency';
 
 interface SafeVaultCardProps {
@@ -39,15 +40,19 @@ export function SafeVaultCard({
   onPress,
   style,
 }: SafeVaultCardProps) {
+  const { isDark } = useAppTheme();
   const isHero = variant === 'hero';
   const balanceText = hideBalance ? 'Rp •••••••' : formatRupiah(balance);
+  // Elevate charcoal wallet cards slightly in Dark Mode so they stand out cleanly on #0B0D10
+  const resolvedBg =
+    isDark && color.toLowerCase() === '#111315' ? '#1E242E' : color;
 
   const content = (
     <View
       style={[
         styles.base,
         isHero ? styles.hero : styles.grid,
-        { backgroundColor: color },
+        { backgroundColor: resolvedBg },
         style,
       ]}
     >

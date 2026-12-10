@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import {
   Alert,
   Modal,
@@ -26,15 +26,16 @@ import {
   type MonthlyBudgetsSummary,
 } from '@/services/budget-service';
 import { getAppSetting, listCategories } from '@/services/wallet-category-service';
-import { colors, radius, shadows, spacing, typography } from '@/theme';
+import {
+  getTypography,
+  radius,
+  shadows,
+  spacing,
+  type AppThemeColors,
+} from '@/theme';
+import { useAppTheme } from '@/theme-context';
 import { formatRupiah, parseRupiahInput } from '@/utils/currency';
 import { createId } from '@/utils/id';
-
-const STATUS_COLOR: Record<BudgetHealthStatus, string> = {
-  aman: colors.forestEmerald,
-  waspada: colors.warmOchre,
-  overbudget: colors.coralRose,
-};
 
 function buildStatusCaption(item: BudgetItemSummary): string {
   if (item.status === 'overbudget') {
@@ -50,6 +51,13 @@ function buildStatusCaption(item: BudgetItemSummary): string {
 export function BudgetsScreen() {
   const db = useSQLiteContext();
   const router = useRouter();
+  const { colors, typography } = useAppTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
+  const STATUS_COLOR: Record<BudgetHealthStatus, string> = {
+    aman: colors.forestEmerald,
+    waspada: colors.warmOchre,
+    overbudget: colors.coralRose,
+  };
 
   const [cycleStartDay, setCycleStartDay] = useState(1);
   const [summary, setSummary] = useState<MonthlyBudgetsSummary | null>(null);
@@ -185,7 +193,7 @@ export function BudgetsScreen() {
           <RefreshControl
             refreshing={refreshing}
             onRefresh={onRefresh}
-            tintColor={colors.charcoalPrimary}
+            tintColor={colors.textPrimary}
           />
         }
       >
@@ -396,7 +404,8 @@ export function BudgetsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+function createStyles(colors: AppThemeColors) {
+  return StyleSheet.create({
   safeArea: {
     flex: 1,
     backgroundColor: colors.warmAlabaster,
@@ -546,7 +555,7 @@ const styles = StyleSheet.create({
   },
   modalBackdrop: {
     flex: 1,
-    backgroundColor: 'rgba(17, 19, 21, 0.45)',
+    backgroundColor: colors.backdrop,
     justifyContent: 'flex-end',
   },
   modalSheet: {
@@ -611,3 +620,4 @@ const styles = StyleSheet.create({
     marginTop: spacing.xs,
   },
 });
+}

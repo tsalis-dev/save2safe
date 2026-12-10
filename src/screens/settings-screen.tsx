@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -14,7 +14,7 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { AppIcon, IconBadge } from '@/components/app-icon';
-import { FadeSlideIn, PressableScale } from '@/components/motion';
+import { FadeSlideIn, PressableScale, SegmentedControl } from '@/components/motion';
 import { ScreenHeader, SolidButton } from '@/components/ui-primitives';
 import { evaluateBackupReminder } from '@/services/backup-archive';
 import {
@@ -25,7 +25,13 @@ import {
   getAppSetting,
   setAppSetting,
 } from '@/services/wallet-category-service';
-import { colors, radius, shadows, spacing, typography } from '@/theme';
+import {
+  radius,
+  shadows,
+  spacing,
+  type AppThemeColors,
+} from '@/theme';
+import { useAppTheme } from '@/theme-context';
 import { getCycleRange } from '@/utils/cycle-date';
 
 const DAYS_1_TO_31 = Array.from({ length: 31 }, (_, i) => i + 1);
@@ -41,6 +47,8 @@ interface LocalStats {
 export function SettingsScreen() {
   const db = useSQLiteContext();
   const router = useRouter();
+  const { colors, typography, mode, setMode } = useAppTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
 
   const [cycleStartDay, setCycleStartDay] = useState(1);
   const [draftDay, setDraftDay] = useState(1);
@@ -202,7 +210,7 @@ export function SettingsScreen() {
               ]}
             >
               {backingUp ? (
-                <ActivityIndicator size="small" color={colors.charcoalPrimary} />
+                <ActivityIndicator size="small" color="#111315" />
               ) : (
                 <Text style={styles.backupBtnWhiteText}>Buat Backup (.zip)</Text>
               )}
@@ -246,6 +254,36 @@ export function SettingsScreen() {
           </View>
         </View>
         </FadeSlideIn>
+
+        <Text style={typography.sectionTitle}>Tampilan Aplikasi</Text>
+
+        {/* Light / Dark / System Theme Selector */}
+        <View style={styles.themeCard}>
+          <View style={styles.themeTopRow}>
+            <IconBadge icon="eye" backgroundColor={colors.charcoalPrimary} size={38} />
+            <View style={{ flex: 1, gap: 2 }}>
+              <Text style={typography.cardTitle}>Mode Tema (Terang / Gelap)</Text>
+              <Text style={typography.subtext}>
+                {mode === 'system'
+                  ? 'Mengikuti tampilan sistem HP Anda'
+                  : mode === 'dark'
+                    ? 'Mode Gelap Obsidian aktif'
+                    : 'Mode Terang Warm Alabaster aktif'}
+              </Text>
+            </View>
+          </View>
+          <SegmentedControl
+            value={mode}
+            onChange={(next) => {
+              setMode(next).catch(() => {});
+            }}
+            options={[
+              { key: 'system', label: 'Otomatis' },
+              { key: 'light', label: 'Terang' },
+              { key: 'dark', label: 'Gelap' },
+            ]}
+          />
+        </View>
 
         <Text style={typography.sectionTitle}>Preferensi Keuangan</Text>
 
@@ -399,7 +437,8 @@ export function SettingsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+function createStyles(colors: AppThemeColors) {
+  return StyleSheet.create({
   safeArea: {
     flex: 1,
     backgroundColor: colors.warmAlabaster,
@@ -438,8 +477,7 @@ const styles = StyleSheet.create({
     gap: spacing.sm + 2,
   },
   backupBtnWhite: {
-    flex: 1,
-    backgroundColor: colors.surfaceWhite,
+    backgroundColor: '#FFFFFF',
     borderRadius: radius.full,
     paddingVertical: spacing.md - 1,
     alignItems: 'center',
@@ -447,7 +485,20 @@ const styles = StyleSheet.create({
   backupBtnWhiteText: {
     fontSize: 13,
     fontWeight: '800',
-    color: colors.charcoalPrimary,
+    color: '#111315',
+  },
+  themeCard: {
+    backgroundColor: colors.surfaceWhite,
+    borderRadius: radius.xl,
+    borderCurve: 'continuous',
+    padding: spacing.lg - 2,
+    gap: spacing.md,
+    boxShadow: shadows.card,
+  },
+  themeTopRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
   },
   backupBtnGlass: {
     flex: 1,
@@ -530,7 +581,7 @@ const styles = StyleSheet.create({
   },
   modalBackdrop: {
     flex: 1,
-    backgroundColor: 'rgba(17, 19, 21, 0.45)',
+    backgroundColor: colors.backdrop,
     justifyContent: 'flex-end',
   },
   modalSheet: {
@@ -600,3 +651,4 @@ const styles = StyleSheet.create({
     marginTop: spacing.xs,
   },
 });
+}

@@ -33,7 +33,14 @@ import {
   getTransactionDetailById,
   listCategories,
 } from '@/services/wallet-category-service';
-import { colors, radius, shadows, spacing, typography } from '@/theme';
+import {
+  getTypography,
+  radius,
+  shadows,
+  spacing,
+  type AppThemeColors,
+} from '@/theme';
+import { useAppTheme } from '@/theme-context';
 import { evaluateCalculatorExpression } from '@/utils/calculator';
 import { formatRupiah, parseRupiahInput } from '@/utils/currency';
 import { formatDateChipLabel, formatShortDateId } from '@/utils/date-format';
@@ -77,6 +84,8 @@ function buildQuickDates(): { label: string; iso: string }[] {
 export function TransactionFormScreen() {
   const db = useSQLiteContext();
   const router = useRouter();
+  const { colors, typography } = useAppTheme();
+  const styles = useMemo(() => createStyles(colors, typography), [colors, typography]);
   const params = useLocalSearchParams<{
     mode?: string;
     walletId?: string;
@@ -563,7 +572,7 @@ export function TransactionFormScreen() {
                   onPress={() => setPickerSheet('date')}
                   style={styles.chip}
                 >
-                  <AppIcon name="calendar" size={16} color={colors.charcoalPrimary} />
+                  <AppIcon name="calendar" size={16} color={colors.textPrimary} />
                   <Text style={styles.chipText} numberOfLines={1}>
                     {formatDateChipLabel(transactionDate)}
                   </Text>
@@ -575,7 +584,7 @@ export function TransactionFormScreen() {
                   <AppIcon
                     name="camera"
                     size={16}
-                    color={receiptUri ? colors.textOnSolid : colors.charcoalPrimary}
+                    color={receiptUri ? colors.textOnSolid : colors.textPrimary}
                   />
                   <Text
                     style={[styles.chipText, receiptUri ? { color: colors.textOnSolid } : null]}
@@ -673,7 +682,7 @@ export function TransactionFormScreen() {
                   onPress={() => setPickerSheet('date')}
                   style={styles.chip}
                 >
-                  <AppIcon name="calendar" size={16} color={colors.charcoalPrimary} />
+                  <AppIcon name="calendar" size={16} color={colors.textPrimary} />
                   <Text style={styles.chipText} numberOfLines={1}>
                     {formatDateChipLabel(transactionDate)}
                   </Text>
@@ -687,7 +696,7 @@ export function TransactionFormScreen() {
                   <AppIcon
                     name="camera"
                     size={16}
-                    color={receiptUri ? colors.textOnSolid : colors.charcoalPrimary}
+                    color={receiptUri ? colors.textOnSolid : colors.textPrimary}
                   />
                   <Text
                     style={[styles.chipText, receiptUri ? { color: colors.textOnSolid } : null]}
@@ -741,12 +750,13 @@ export function TransactionFormScreen() {
                       ]}
                     >
                       {isDel ? (
-                        <AppIcon name="backspace" size={20} color={colors.charcoalPrimary} />
+                        <AppIcon name="backspace" size={20} color={colors.textPrimary} />
                       ) : (
                         <Text
                           style={[
                             styles.keyText,
                             isOp && styles.keyTextOnSolid,
+                            isAdd && { color: colors.textOnSolid },
                             key === '000' && { fontSize: 16 },
                           ]}
                         >
@@ -803,14 +813,14 @@ export function TransactionFormScreen() {
                       >
                         <IconBadge icon={w.icon} backgroundColor={w.color} size={38} />
                         <View style={{ flex: 1 }}>
-                          <Text style={[typography.cardTitle, active && { color: colors.textOnSolid }]}>
+                          <Text style={[typography.cardTitle, active && { color: colors.ctaText }]}>
                             {w.name}
                           </Text>
-                          <Text style={[typography.subtext, active && { color: colors.textOnSolidMuted }]}>
+                          <Text style={[typography.subtext, active && { color: colors.ctaText, opacity: 0.72 }]}>
                             {formatRupiah(w.balance)}
                           </Text>
                         </View>
-                        {active ? <AppIcon name="check" size={18} color={colors.textOnSolid} /> : null}
+                        {active ? <AppIcon name="check" size={18} color={colors.ctaText} /> : null}
                       </Pressable>
                     );
                   })}
@@ -879,7 +889,7 @@ export function TransactionFormScreen() {
                       }}
                       style={styles.pickerRow}
                     >
-                      <AppIcon name="calendar" size={18} color={colors.charcoalPrimary} />
+                      <AppIcon name="calendar" size={18} color={colors.textPrimary} />
                       <Text style={[typography.cardTitle, { flex: 1 }]}>{d.label}</Text>
                     </Pressable>
                   ))}
@@ -936,7 +946,11 @@ export function TransactionFormScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+function createStyles(
+  colors: AppThemeColors,
+  typography: ReturnType<typeof getTypography>
+) {
+  return StyleSheet.create({
   safeArea: {
     flex: 1,
     backgroundColor: colors.warmAlabaster,
@@ -1196,7 +1210,7 @@ const styles = StyleSheet.create({
   },
   modalBackdrop: {
     flex: 1,
-    backgroundColor: 'rgba(17, 19, 21, 0.45)',
+    backgroundColor: colors.backdrop,
     justifyContent: 'flex-end',
   },
   modalSheet: {
@@ -1233,7 +1247,7 @@ const styles = StyleSheet.create({
     boxShadow: shadows.card,
   },
   pickerRowActive: {
-    backgroundColor: colors.charcoalPrimary,
+    backgroundColor: colors.ctaBg,
   },
   catGrid: {
     flexDirection: 'row',
@@ -1266,3 +1280,4 @@ const styles = StyleSheet.create({
     height: 180,
   },
 });
+}

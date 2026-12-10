@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   Alert,
   Modal,
@@ -18,7 +18,13 @@ import { EmptyState, SolidButton } from '@/components/ui-primitives';
 import type { DebtKind, Wallet } from '@/db/types';
 import { createDebt, type DebtsOverview } from '@/services/debt-service';
 import { scheduleDebtDueNotification } from '@/services/notification-service';
-import { colors, radius, shadows, spacing, typography } from '@/theme';
+import {
+  radius,
+  shadows,
+  spacing,
+  type AppThemeColors,
+} from '@/theme';
+import { useAppTheme } from '@/theme-context';
 import { formatRupiah, parseRupiahInput } from '@/utils/currency';
 import { formatShortDateId, toLocalDateKey } from '@/utils/date-format';
 import { createId } from '@/utils/id';
@@ -42,6 +48,8 @@ export function DebtsTabSection({
 }: DebtsTabSectionProps) {
   const db = useSQLiteContext();
   const router = useRouter();
+  const { colors, typography } = useAppTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
 
   // Create Debt / Receivable modal
   const [modalOpen, setModalOpen] = useState(false);
@@ -180,12 +188,17 @@ export function DebtsTabSection({
                       styles.actionPill,
                       {
                         backgroundColor: isPayable
-                          ? colors.charcoalPrimary
+                          ? colors.ctaBg
                           : colors.forestEmerald,
                       },
                     ]}
                   >
-                    <Text style={styles.actionPillText}>
+                    <Text
+                      style={[
+                        styles.actionPillText,
+                        { color: isPayable ? colors.ctaText : colors.textOnSolid },
+                      ]}
+                    >
                       {isPayable ? 'Bayar' : 'Terima'}
                     </Text>
                   </View>
@@ -336,7 +349,7 @@ export function DebtsTabSection({
                       onPress={() => setDueDate(opt.val)}
                       style={[styles.chipOption, active && styles.chipOptionActive]}
                     >
-                      <Text style={[styles.chipOptionText, active && { color: colors.textOnSolid }]}>
+                      <Text style={[styles.chipOptionText, active && { color: colors.ctaText }]}>
                         {opt.label}
                       </Text>
                     </Pressable>
@@ -378,7 +391,7 @@ export function DebtsTabSection({
                       onPress={() => setInitialWalletId(w.id)}
                       style={[styles.chipOption, active && styles.chipOptionActive]}
                     >
-                      <Text style={[styles.chipOptionText, active && { color: colors.textOnSolid }]}>
+                      <Text style={[styles.chipOptionText, active && { color: colors.ctaText }]}>
                         {w.name}
                       </Text>
                     </Pressable>
@@ -409,7 +422,8 @@ export function DebtsTabSection({
   );
 }
 
-const styles = StyleSheet.create({
+function createStyles(colors: AppThemeColors) {
+  return StyleSheet.create({
   summaryRow: {
     flexDirection: 'row',
     gap: spacing.md,
@@ -483,7 +497,7 @@ const styles = StyleSheet.create({
   },
   modalBackdrop: {
     flex: 1,
-    backgroundColor: 'rgba(17, 19, 21, 0.45)',
+    backgroundColor: colors.backdrop,
     justifyContent: 'flex-end',
   },
   modalSheet: {
@@ -514,7 +528,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   kindPillActive: {
-    backgroundColor: colors.charcoalPrimary,
+    backgroundColor: colors.ctaBg,
   },
   kindText: {
     fontSize: 12,
@@ -522,7 +536,7 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
   },
   kindTextActive: {
-    color: colors.textOnSolid,
+    color: colors.ctaText,
   },
   textInput: {
     backgroundColor: colors.surfaceWhite,
@@ -569,7 +583,7 @@ const styles = StyleSheet.create({
     boxShadow: shadows.card,
   },
   chipOptionActive: {
-    backgroundColor: colors.charcoalPrimary,
+    backgroundColor: colors.ctaBg,
   },
   chipOptionText: {
     fontSize: 12,
@@ -591,3 +605,4 @@ const styles = StyleSheet.create({
     marginTop: spacing.xs,
   },
 });
+}

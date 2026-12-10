@@ -9,7 +9,8 @@ import Animated, {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppIcon, type AppIconName } from '@/components/app-icon';
 import { EASE_IN_OUT, PressableScale, triggerHaptic } from '@/components/motion';
-import { colors, radius, shadows, spacing } from '@/theme';
+import { radius, shadows, spacing } from '@/theme';
+import { useAppTheme } from '@/theme-context';
 
 export type DockTabKey = 'index' | 'wallets' | 'analytics' | 'plan';
 
@@ -42,6 +43,7 @@ export function SplitFloatingDock({
   onSelectTab,
   onPressQuickAdd,
 }: SplitFloatingDockProps) {
+  const { colors } = useAppTheme();
   const insets = useSafeAreaInsets();
   const bottomOffset = Math.max(insets.bottom, spacing.md) + spacing.xs;
 
@@ -87,9 +89,16 @@ export function SplitFloatingDock({
       style={[styles.wrapper, { bottom: bottomOffset }]}
     >
       <View style={styles.row}>
-        {/* Left 4-tab Charcoal capsule with gliding white active pill */}
-        <View style={styles.capsule}>
-          <Animated.View pointerEvents="none" style={[styles.glidingPill, activePillStyle]} />
+        {/* Left 4-tab capsule with gliding active pill */}
+        <View style={[styles.capsule, { backgroundColor: colors.dockBg }]}>
+          <Animated.View
+            pointerEvents="none"
+            style={[
+              styles.glidingPill,
+              { backgroundColor: colors.dockActivePill },
+              activePillStyle,
+            ]}
+          />
           {DOCK_TABS.map((tab) => {
             const isActive = tab.key === activeTab;
             return (
@@ -119,7 +128,7 @@ export function SplitFloatingDock({
                 <AppIcon
                   name={tab.icon}
                   size={21}
-                  color={isActive ? colors.charcoalPrimary : colors.textOnSolidMuted}
+                  color={isActive ? colors.dockActiveIcon : colors.dockInactiveIcon}
                   strokeWidth={isActive ? 2.2 : 1.9}
                 />
               </Pressable>
@@ -134,9 +143,9 @@ export function SplitFloatingDock({
           scaleTo={0.92}
           haptic="light"
           onPress={onPressQuickAdd}
-          contentStyle={styles.addCircle}
+          contentStyle={[styles.addCircle, { backgroundColor: colors.dockAddBg }]}
         >
-          <AppIcon name="plus" size={26} color={colors.textOnSolid} strokeWidth={2.5} />
+          <AppIcon name="plus" size={26} color={colors.dockAddIcon} strokeWidth={2.5} />
         </PressableScale>
       </View>
     </View>
@@ -162,7 +171,6 @@ const styles = StyleSheet.create({
     flex: 1,
     height: 62,
     borderRadius: radius.full,
-    backgroundColor: colors.charcoalPrimary,
     paddingHorizontal: spacing.sm,
     flexDirection: 'row',
     alignItems: 'center',
@@ -176,7 +184,6 @@ const styles = StyleSheet.create({
     bottom: 8,
     left: 0,
     borderRadius: radius.full,
-    backgroundColor: colors.surfaceWhite,
   },
   tabButton: {
     flex: 1,
@@ -190,7 +197,6 @@ const styles = StyleSheet.create({
     width: 62,
     height: 62,
     borderRadius: radius.full,
-    backgroundColor: colors.charcoalPrimary,
     alignItems: 'center',
     justifyContent: 'center',
     boxShadow: shadows.dock,
