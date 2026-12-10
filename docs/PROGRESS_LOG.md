@@ -508,3 +508,19 @@
 
 ### Status Proyek
 - **SELESAI 100% (Fase 0 – Fase 8)** — Aplikasi Android **`save2safe v1.0.0`** siap diinstal dan digunakan secara lokal / offline di HP saudara.
+
+
+---
+
+## [2026-12-10] Sesi 3 — Transformasi GitHub Repository menjadi Halaman Showcase & Poster 3D `save2safe`
+
+### Ringkasan Pekerjaan
+1. **Poster Hero 3D `save2safe` (`docs/assets/showcase/save2safe-poster.jpg`)**:
+   - Membuat poster showcase widescreen 16:9 bergaya `save2safe` V3.3 (*matte Obsidian Charcoal*, tanpa neon/dot, solid container): menampilkan logo Monochrome Silver `S` asli, wordmark `SAVE 2 SAFE`, headline *"Atur Keuangan Lebih Tenang."*, subjudul *"Catat Cepat • Aman di HP • 100% Offline"*, tag pill (`Android APK`, `Tanpa Server`, `Backup .zip`), serta 2 mockup HP 3D yang menampilkan layar Beranda & Analisis `Safe Meter` asli.
+2. **Pembaruan Total `README.md` (Product & Portfolio Showcase)**:
+   - Mengubah `README.md` dari format dokumentasi/roadmap internal menjadi halaman pameran produk yang bersih, modern, dan visual: dilengkapi hero poster 3D di paling atas, badge stack/platform berwarna selaras palet `save2safe`, kartu grid 8 fitur unggulan, galeri 16 layar aplikasi + collapsible Design System V3 & 16 Custom SVG Kit, tabel keunggulan arsitektur & engineering, serta panduan singkat menjalankan & build `.apk`.
+
+### File Utama yang Dibuat / Diubah
+- `docs/assets/showcase/save2safe-poster.jpg`
+- `README.md`
+- `docs/PROGRESS_LOG.md`
