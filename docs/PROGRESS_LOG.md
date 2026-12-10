@@ -560,3 +560,6 @@
 - `npm run typecheck` (`tsc --noEmit`): **PASS (0 error)**.
 - `npm test` (`jest`): **PASS — 14/14 test suites, 60/60 tests lulus** (termasuk uji ketat non-nested SQLite transaction & unit test baru `date-format.test.ts` + edge case `savings-service.test.ts`).
 - `npx expo export --platform android`: **PASS (`EXPORT_EXIT=0`, 2075 modul, Hermes bytecode `5.2 MB`)**.
+- `./gradlew assembleRelease`: **BUILD SUCCESSFUL (578 tasks)**, menghasilkan `releases/save2safe-v1.1.0.apk` (`51,18 MB`, `versionCode 2`, `versionName 1.1.0`, SHA-256 `ee2dc1a186e7193d127b71d8c8d46dd46cba37bd6e77ebfdb607d8948f96f536`).
+- `apksigner verify`: **PASS (exit 0)** dengan sertifikat V2 SHA-256 **identik** dengan `v1.0.0` (`613772a96af8e8c035b6b6473744290e32913fde3e19ae12722d7e8e04482aa9`) untuk update 1-klik tanpa kehilangan data.
+- GitHub Release **`v1.1.0`** diterbitkan beserta unggahan aset `save2safe-v1.1.0.apk` dan tombol download di `README.md`.

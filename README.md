@@ -14,8 +14,8 @@
 </p>
 
 <p>
-  <a href="https://github.com/tsalis-dev/save2safe/releases/download/v1.0.0/save2safe-v1.0.0.apk">
-    <img src="./docs/assets/showcase/btn-download-apk.svg" alt="Download APK Android save2safe v1.0.0" height="54" />
+  <a href="https://github.com/tsalis-dev/save2safe/releases/download/v1.1.0/save2safe-v1.1.0.apk">
+    <img src="./docs/assets/showcase/btn-download-apk.svg" alt="Download APK Android save2safe v1.1.0" height="54" />
   </a>
   &nbsp;&nbsp;
   <a href="https://github.com/tsalis-dev/save2safe/releases/latest">
@@ -24,7 +24,7 @@
 </p>
 
 <p>
-  <img src="https://img.shields.io/badge/Version-1.0.0-111315?style=for-the-badge" alt="Version 1.0.0" />
+  <img src="https://img.shields.io/badge/Version-1.1.0-111315?style=for-the-badge" alt="Version 1.1.0" />
   <img src="https://img.shields.io/badge/Platform-Android%20APK-12A569?style=for-the-badge&logo=android&logoColor=white" alt="Android APK" />
   <img src="https://img.shields.io/badge/Mode-100%25%20Offline-1E7CE8?style=for-the-badge" alt="100% Offline" />
   <img src="https://img.shields.io/badge/React%20Native-Expo%20%2B%20TypeScript-7C5CFA?style=for-the-badge&logo=expo&logoColor=white" alt="Expo TypeScript" />
@@ -127,7 +127,7 @@ Seluruh 16 layar aplikasi dirancang konsisten dalam Bahasa Indonesia & Rupiah (`
 | **Animasi 60fps** | Dibangun di UI thread menggunakan **React Native Reanimated v4** (*tactile press scale*, *gliding segmented control*, *gliding floating dock*, *animated progress bar*, + dukungan *Reduced Motion*). |
 | **Performa List** | Virtualisasi `SectionList` + komponen baris ter-memo (`React.memo`) untuk menjaga scroll tetap halus pada ratusan hingga ribuan catatan transaksi. |
 | **Kompresi & Kebersihan File** | Foto struk otomatis dikompresi (`maxWidth 1080px`, JPEG `0.7`) ke storage lokal aplikasi dan otomatis terhapus saat diganti atau transaksi dihapus. |
-| **Pengujian Otomatis** | **13 test suites · 56 unit &amp; E2E integration tests** (Jest + SQLite in-memory) mencakup kalkulator, siklus tanggal, ledger atomik, budget, recurring, tabungan, hutang, arsip `.zip`, dan uji siklus penuh 9 modul. |
+| **Pengujian Otomatis** | **14 test suites · 60 unit &amp; E2E integration tests** (Jest + SQLite in-memory ketat non-nested transaction) mencakup kalkulator, tanggal lokal, siklus gajian, ledger atomik, budget, recurring, tabungan, hutang, arsip `.zip`, dan uji siklus penuh 9 modul. |
 
 ### Tech Stack
 
@@ -144,21 +144,21 @@ Seluruh 16 layar aplikasi dirancang konsisten dalam Bahasa Indonesia & Rupiah (`
 Langsung unduh file `.apk` rilis resmi untuk HP Android tanpa perlu kompilasi sendiri:
 
 <p>
-  <a href="https://github.com/tsalis-dev/save2safe/releases/download/v1.0.0/save2safe-v1.0.0.apk">
-    <img src="./docs/assets/showcase/btn-download-apk.svg" alt="Download APK Android save2safe v1.0.0" height="54" />
+  <a href="https://github.com/tsalis-dev/save2safe/releases/download/v1.1.0/save2safe-v1.1.0.apk">
+    <img src="./docs/assets/showcase/btn-download-apk.svg" alt="Download APK Android save2safe v1.1.0" height="54" />
   </a>
 </p>
 
 | Detail Rilis | Keterangan |
 | :--- | :--- |
-| **File APK** | [`save2safe-v1.0.0.apk`](https://github.com/tsalis-dev/save2safe/releases/download/v1.0.0/save2safe-v1.0.0.apk) (`51,14 MB`) |
+| **File APK** | [`save2safe-v1.1.0.apk`](https://github.com/tsalis-dev/save2safe/releases/download/v1.1.0/save2safe-v1.1.0.apk) (`51,18 MB`) |
 | **Kompatibilitas** | Android `7.0+` (`minSdk 24`, `targetSdk 36`) · Universal HP fisik (`arm64-v8a` & `armeabi-v7a`) |
 | **Privasi** | 100% Offline · Tanpa akun, tanpa server, tanpa iklan |
-| **SHA-256** | `451e10be430033120a9928c349d3bb7191300c8dba4442d003b5d6556e687912` |
+| **SHA-256** | `ee2dc1a186e7193d127b71d8c8d46dd46cba37bd6e77ebfdb607d8948f96f536` |
 
-### Cara Pasang di HP Android
+### Cara Pasang / Update di HP Android
 1. Ketuk tombol **Download APK Android** di atas dari HP (atau unduh di PC lalu kirim ke HP).
-2. Buka file `save2safe-v1.0.0.apk`, aktifkan izin **Instal dari sumber tidak dikenal (*Install unknown apps*)** bila diminta Android, lalu ketuk **Instal**.
+2. Buka file `save2safe-v1.1.0.apk`, aktifkan izin **Instal dari sumber tidak dikenal (*Install unknown apps*)** bila diminta Android, lalu ketuk **Instal** *(atau **Update** bila sudah memasang versi sebelumnya — seluruh data lokal tetap utuh)*.
 3. Selesai — buka **`save2safe`** dan mulai catat keuangan langsung secara offline.
 
 ---
@@ -178,7 +178,7 @@ cd save2safe
 # 2. Pasang dependensi
 npm install
 
-# 3. Verifikasi TypeScript & seluruh 56 unit/E2E tests
+# 3. Verifikasi TypeScript & seluruh 60 unit/E2E tests
 npm run typecheck
 npm test
 
@@ -201,7 +201,7 @@ cd android && ./gradlew assembleRelease
 
 <div align="center">
   <p>
-    <strong>save2safe v1.0.0</strong><br />
+    <strong>save2safe v1.1.0</strong><br />
     <sub>Dibuat untuk pengelolaan keuangan pribadi &amp; rumah tangga yang cepat, privat, dan sepenuhnya offline.</sub>
   </p>
 </div>
