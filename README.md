@@ -14,6 +14,16 @@
 </p>
 
 <p>
+  <a href="https://github.com/tsalis-dev/save2safe/releases/download/v1.0.0/save2safe-v1.0.0.apk">
+    <img src="./docs/assets/showcase/btn-download-apk.svg" alt="Download APK Android save2safe v1.0.0" height="54" />
+  </a>
+  &nbsp;&nbsp;
+  <a href="https://github.com/tsalis-dev/save2safe/releases/latest">
+    <img src="./docs/assets/showcase/btn-release-notes.svg" alt="Catatan Rilis GitHub Releases" height="54" />
+  </a>
+</p>
+
+<p>
   <img src="https://img.shields.io/badge/Version-1.0.0-111315?style=for-the-badge" alt="Version 1.0.0" />
   <img src="https://img.shields.io/badge/Platform-Android%20APK-12A569?style=for-the-badge&logo=android&logoColor=white" alt="Android APK" />
   <img src="https://img.shields.io/badge/Mode-100%25%20Offline-1E7CE8?style=for-the-badge" alt="100% Offline" />
@@ -22,10 +32,11 @@
 </p>
 
 <p>
+  <a href="#download--instalasi">Download APK</a> •
   <a href="#fitur-unggulan">Fitur Unggulan</a> •
   <a href="#galeri-tampilan">Galeri Tampilan</a> •
   <a href="#arsitektur--kualitas-kode">Arsitektur</a> •
-  <a href="#menjalankan-proyek">Build &amp; Instalasi</a>
+  <a href="#menjalankan-proyek">Build Lokal</a>
 </p>
 
 </div>
@@ -125,6 +136,30 @@ Seluruh 16 layar aplikasi dirancang konsisten dalam Bahasa Indonesia & Rupiah (`
 - **UI & Motion**: `react-native-reanimated` v4 · `react-native-gesture-handler` · `react-native-svg` · `expo-haptics`
 - **Media & Pengingat**: `expo-image` · `expo-image-picker` · `expo-image-manipulator` · `expo-notifications`
 - **Testing & Build**: Jest · Android Gradle Release (R8 minification, resource shrinking, `arm64-v8a` & `armeabi-v7a`)
+
+---
+
+## Download & Instalasi
+
+Langsung unduh file `.apk` rilis resmi untuk HP Android tanpa perlu kompilasi sendiri:
+
+<p>
+  <a href="https://github.com/tsalis-dev/save2safe/releases/download/v1.0.0/save2safe-v1.0.0.apk">
+    <img src="./docs/assets/showcase/btn-download-apk.svg" alt="Download APK Android save2safe v1.0.0" height="54" />
+  </a>
+</p>
+
+| Detail Rilis | Keterangan |
+| :--- | :--- |
+| **File APK** | [`save2safe-v1.0.0.apk`](https://github.com/tsalis-dev/save2safe/releases/download/v1.0.0/save2safe-v1.0.0.apk) (`51,14 MB`) |
+| **Kompatibilitas** | Android `7.0+` (`minSdk 24`, `targetSdk 36`) · Universal HP fisik (`arm64-v8a` & `armeabi-v7a`) |
+| **Privasi** | 100% Offline · Tanpa akun, tanpa server, tanpa iklan |
+| **SHA-256** | `451e10be430033120a9928c349d3bb7191300c8dba4442d003b5d6556e687912` |
+
+### Cara Pasang di HP Android
+1. Ketuk tombol **Download APK Android** di atas dari HP (atau unduh di PC lalu kirim ke HP).
+2. Buka file `save2safe-v1.0.0.apk`, aktifkan izin **Instal dari sumber tidak dikenal (*Install unknown apps*)** bila diminta Android, lalu ketuk **Instal**.
+3. Selesai — buka **`save2safe`** dan mulai catat keuangan langsung secara offline.
 
 ---
 

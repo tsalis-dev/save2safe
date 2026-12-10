@@ -522,5 +522,8 @@
 
 ### File Utama yang Dibuat / Diubah
 - `docs/assets/showcase/save2safe-poster.jpg`
-- `README.md`
+- `docs/assets/showcase/btn-download-apk.svg`
+- `docs/assets/showcase/btn-release-notes.svg`
+- `README.md` (termasuk tombol **Download APK Android** & seksi **Download & Instalasi** dengan SHA-256)
+- GitHub Release resmi **`v1.0.0`** dengan aset `save2safe-v1.0.0.apk` (`51,14 MB`)
 - `docs/PROGRESS_LOG.md`
