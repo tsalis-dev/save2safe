@@ -37,6 +37,7 @@ export default function RootLayout() {
             <Stack.Screen name="wallet/form" />
             <Stack.Screen name="wallet/[id]" />
             <Stack.Screen name="categories" />
+            <Stack.Screen name="settings" />
           </Stack>
         </SQLiteProvider>
       </SafeAreaProvider>

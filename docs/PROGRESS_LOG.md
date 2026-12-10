@@ -301,3 +301,36 @@
 
 ### Langkah Berikutnya (Next Action)
 - Masuk **Fase 4**: Membangun layar **Analisis & Laporan Visual Bulanan** (Widget `Safe Meter` skor kesehatan keuangan, kartu trio arus kas solid, grafik batang 6 bulan terakhir, rincian proporsi pengeluaran per kategori, navigasi antar-siklus bulan) serta halaman **Pengaturan Tanggal Gajian Fleksibel** (`cycle_start_day` 1–31) + memperkaya **Beranda** dan **Grafik Tren di Detail Dompet**.
+
+
+---
+
+## [2026-12-10] Sesi 2 (Lanjutan 2) — Analisis & Safe Meter, Grafik Arus Kas 6 Bulan, Tren Harian Dompet, & Pengaturan Siklus Gajian Fleksibel (Fase 4 Selesai)
+
+### Ringkasan Pekerjaan
+1. **Engine Analisis & Safe Meter via TDD (`src/services/analytics-service.ts` + `.test.ts`)**:
+   - `calculateSafeMeter`: Menghitung skor kesehatan keuangan bulanan (`0–100`), status (`aman`, `cukup`, `waspada`, `defisit`, `kosong`), rasio tersimpan vs terpakai, dan selisih bersih dalam integer Rupiah penuh.
+   - `getAnalyticsReport`: Agregasi lengkap per siklus bulanan (pemasukan, pengeluaran termasuk biaya admin transfer, proporsi pengeluaran per kategori terurut terbesar ke terkecil, serta tren arus kas **6 siklus terakhir**).
+   - `getWalletDailyExpenseTrend`: Seri pengeluaran harian sepanjang siklus aktif per dompet beserta deteksi hari pengeluaran tertinggi (*peak*).
+2. **Komponen Grafik Vektor Native (`src/components/`)**:
+   - `cashflow-bar-chart.tsx`: Grafik batang ganda 6 bulan terakhir (Forest Emerald `#12A569` = Pemasukan, Warm Terracotta `#EE731E` = Pengeluaran) dengan tooltip interaktif Charcoal `#111315` saat mengetuk tiap bulan.
+   - `wallet-trend-chart.tsx`: Grafik garis tren harian berbasis `react-native-svg` dengan *highlight band*, *peak marker*, tooltip gelap interaktif, dan navigasi siklus sebelumnya/berikutnya.
+3. **Layar Analisis, Pengaturan Siklus Gajian, & Peningkatan Detail Dompet + Beranda**:
+   - `analytics-screen.tsx` (`/(tabs)/analytics`): Navigator siklus `← / →`, kartu solid Charcoal **`Safe Meter`**, 3 kartu trio arus kas solid (Emerald / Terracotta / Indigo), grafik 6 bulan, segmented bar, & daftar proporsi pengeluaran per kategori.
+   - `settings-screen.tsx` (`/settings`): Pemilih interaktif **Tanggal Awal Siklus Bulanan (`1–31`)** dengan pratinjau rentang siklus langsung, ringkasan data lokal (dompet, kategori, transaksi, foto struk), serta kartu preview Backup `.zip` (siap diaktifkan di Fase 7).
+   - `wallet-detail-screen.tsx` & `home-screen.tsx`: Menambahkan grafik tren pengeluaran harian ke Detail Dompet dan menautkan label siklus aktif + tombol Pengaturan dari Beranda ke `/settings`.
+
+### Hasil Verifikasi
+- `npm run typecheck` (`tsc --noEmit`): **PASS (0 error)**.
+- `npx @expo/agent-cli typecheck`: **PASS (0 error)**.
+- `npm test` (`jest`): **PASS — 7/7 test suites, 39/39 tests lulus** (termasuk 6 unit test baru di `analytics-service.test.ts` pada SQLite asli *in-memory*).
+
+### File Utama yang Dibuat / Diubah
+- `src/services/analytics-service.ts`, `src/services/analytics-service.test.ts`
+- `src/components/cashflow-bar-chart.tsx`, `src/components/wallet-trend-chart.tsx`
+- `src/screens/analytics-screen.tsx`, `src/screens/settings-screen.tsx`, `src/screens/wallet-detail-screen.tsx`, `src/screens/home-screen.tsx`
+- `src/app/(tabs)/analytics.tsx`, `src/app/settings.tsx`, `src/app/_layout.tsx`
+- `docs/ROADMAP.md`, `README.md`, `docs/PROGRESS_LOG.md`
+
+### Langkah Berikutnya (Next Action)
+- Masuk **Fase 5**: Membangun modul **Pos Budget Bulanan** per kategori (`Aman <75%`, `Waspada 75–99%`, `Overbudget >=100%`) dan engine **Tagihan & Transaksi Rutin** (mode default Notifikasi Pengingat Lokal `expo-notifications` + kartu Konfirmasi 1-Klik ubah nominal di Beranda, serta opsi Catat Otomatis).

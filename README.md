@@ -33,7 +33,7 @@ Seluruh perencanaan, spesifikasi, aturan kerja AI Agent, dan log eksekusi terdok
 - [x] **Fase 1**: Referensi Desain UI, FigCraft MCP & Original Design System V3 (`16 layar + 16 SVG Assets`)
 - [x] **Fase 2**: Scaffolding Expo, Database SQLite & Core Financial Engine (TDD)
 - [x] **Fase 3**: Komponen UI, Multi-Dompet & Input Transaksi (+ Foto Struk)
-- [ ] **Fase 4**: Beranda (Dashboard) & Laporan Visual Bulanan
+- [x] **Fase 4**: Beranda (Dashboard) & Laporan Visual Bulanan
 - [ ] **Fase 5**: Pos Budget Bulanan & Tagihan Rutin (+ Notifikasi Lokal)
 - [ ] **Fase 6**: Target Tabungan & Catatan Hutang/Piutang/Cicilan
 - [ ] **Fase 7**: Backup & Restore `.zip` Penuh & Pengingat Backup Berkala

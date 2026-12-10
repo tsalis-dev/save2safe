@@ -1,0 +1,467 @@
+import React, { useCallback, useState } from 'react';
+import {
+  Alert,
+  Modal,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
+import { useFocusEffect, useRouter } from 'expo-router';
+import { useSQLiteContext } from 'expo-sqlite';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { AppIcon, IconBadge } from '@/components/app-icon';
+import { ScreenHeader, SolidButton } from '@/components/ui-primitives';
+import {
+  getAppSetting,
+  setAppSetting,
+} from '@/services/wallet-category-service';
+import { colors, radius, shadows, spacing, typography } from '@/theme';
+import { getCycleRange } from '@/utils/cycle-date';
+
+const DAYS_1_TO_31 = Array.from({ length: 31 }, (_, i) => i + 1);
+
+interface LocalStats {
+  walletCount: number;
+  categoryCount: number;
+  txCount: number;
+  receiptCount: number;
+}
+
+export function SettingsScreen() {
+  const db = useSQLiteContext();
+  const router = useRouter();
+
+  const [cycleStartDay, setCycleStartDay] = useState(1);
+  const [draftDay, setDraftDay] = useState(1);
+  const [cycleModalOpen, setCycleModalOpen] = useState(false);
+  const [stats, setStats] = useState<LocalStats>({
+    walletCount: 0,
+    categoryCount: 0,
+    txCount: 0,
+    receiptCount: 0,
+  });
+
+  const loadData = useCallback(async () => {
+    const [dayStr, walRow, catRow, txRow, rcpRow] = await Promise.all([
+      getAppSetting(db, 'cycle_start_day'),
+      db.getFirstAsync<{ c: number }>('SELECT COUNT(*) AS c FROM wallets WHERE is_archived = 0'),
+      db.getFirstAsync<{ c: number }>('SELECT COUNT(*) AS c FROM categories WHERE is_archived = 0'),
+      db.getFirstAsync<{ c: number }>('SELECT COUNT(*) AS c FROM transactions'),
+      db.getFirstAsync<{ c: number }>(
+        "SELECT COUNT(*) AS c FROM transactions WHERE receipt_uri IS NOT NULL AND receipt_uri != ''"
+      ),
+    ]);
+
+    const parsed = Math.min(31, Math.max(1, Number(dayStr) || 1));
+    setCycleStartDay(parsed);
+    setDraftDay(parsed);
+    setStats({
+      walletCount: walRow?.c ?? 0,
+      categoryCount: catRow?.c ?? 0,
+      txCount: txRow?.c ?? 0,
+      receiptCount: rcpRow?.c ?? 0,
+    });
+  }, [db]);
+
+  useFocusEffect(
+    useCallback(() => {
+      loadData().catch(() => {});
+    }, [loadData])
+  );
+
+  const currentRange = getCycleRange(new Date(), cycleStartDay);
+  const previewRange = getCycleRange(new Date(), draftDay);
+
+  const handleSaveCycleDay = async () => {
+    await setAppSetting(db, 'cycle_start_day', String(draftDay));
+    setCycleStartDay(draftDay);
+    setCycleModalOpen(false);
+  };
+
+  return (
+    <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
+      <ScreenHeader title="Pengaturan & Backup" onBack={() => router.back()} />
+
+      <ScrollView
+        contentContainerStyle={styles.scrollContent}
+        showsVerticalScrollIndicator={false}
+      >
+        {/* Solid Indigo Backup Hero Card (Full .zip backup/restore activated in Fase 7) */}
+        <View style={styles.backupHero}>
+          <View style={styles.backupTop}>
+            <IconBadge icon="backup" backgroundColor={colors.glassWhite} size={44} />
+            <View style={{ flex: 1, gap: 2 }}>
+              <Text style={styles.backupTitle}>Backup & Restore Lokal (.zip)</Text>
+              <Text style={styles.backupSub}>
+                {stats.txCount} transaksi • {stats.receiptCount} foto struk tersimpan lokal
+              </Text>
+            </View>
+          </View>
+
+          <View style={styles.backupActions}>
+            <Pressable
+              onPress={() =>
+                Alert.alert(
+                  'Hadir di Fase 7',
+                  'Fitur ekspor & impor penuh Backup .zip (database SQLite + seluruh foto struk) akan diaktifkan di Fase 7.'
+                )
+              }
+              style={styles.backupBtnWhite}
+            >
+              <Text style={styles.backupBtnWhiteText}>Buat Backup (.zip)</Text>
+            </Pressable>
+            <Pressable
+              onPress={() =>
+                Alert.alert(
+                  'Hadir di Fase 7',
+                  'Fitur Restore aman dari file .zip akan diaktifkan di Fase 7.'
+                )
+              }
+              style={styles.backupBtnGlass}
+            >
+              <Text style={styles.backupBtnGlassText}>Restore .zip</Text>
+            </Pressable>
+          </View>
+        </View>
+
+        <Text style={typography.sectionTitle}>Preferensi Keuangan</Text>
+
+        {/* Flexible Payday Cycle Setting Row */}
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => {
+            setDraftDay(cycleStartDay);
+            setCycleModalOpen(true);
+          }}
+          style={({ pressed }) => [styles.settingRow, pressed && { opacity: 0.85 }]}
+        >
+          <IconBadge icon="calendar" backgroundColor={colors.indigoAccent} size={42} />
+          <View style={styles.settingCenter}>
+            <Text style={typography.cardTitle}>Tanggal Awal Siklus Bulanan</Text>
+            <Text style={typography.subtext} numberOfLines={1}>
+              Aktif: {currentRange.label}
+            </Text>
+          </View>
+          <View style={styles.settingRight}>
+            <Text style={styles.cycleTag}>Tgl {cycleStartDay}</Text>
+            <AppIcon name="chevron_right" size={18} color={colors.indigoAccent} />
+          </View>
+        </Pressable>
+
+        {/* Manage Categories */}
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => router.push('/categories')}
+          style={({ pressed }) => [styles.settingRow, pressed && { opacity: 0.85 }]}
+        >
+          <IconBadge icon="grocery" backgroundColor={colors.forestEmerald} size={42} />
+          <View style={styles.settingCenter}>
+            <Text style={typography.cardTitle}>
+              Kelola Kategori ({stats.categoryCount} Aktif)
+            </Text>
+            <Text style={typography.subtext}>
+              Ubah nama, warna solid & ikon SVG kategori
+            </Text>
+          </View>
+          <AppIcon name="chevron_right" size={18} color={colors.textMuted} />
+        </Pressable>
+
+        {/* Manage Wallets */}
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => router.replace('/(tabs)/wallets')}
+          style={({ pressed }) => [styles.settingRow, pressed && { opacity: 0.85 }]}
+        >
+          <IconBadge icon="wallet" backgroundColor={colors.oceanBlue} size={42} />
+          <View style={styles.settingCenter}>
+            <Text style={typography.cardTitle}>
+              Kelola Dompet ({stats.walletCount} Aktif)
+            </Text>
+            <Text style={typography.subtext}>
+              Tambah dompet, penyesuaian saldo & arsip
+            </Text>
+          </View>
+          <AppIcon name="chevron_right" size={18} color={colors.textMuted} />
+        </Pressable>
+
+        {/* Local Receipt Storage Info */}
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => router.push('/transactions')}
+          style={({ pressed }) => [styles.settingRow, pressed && { opacity: 0.85 }]}
+        >
+          <IconBadge icon="camera" backgroundColor={colors.warmTerracotta} size={42} />
+          <View style={styles.settingCenter}>
+            <Text style={typography.cardTitle}>Penyimpanan Foto Struk Lokal</Text>
+            <Text style={typography.subtext}>
+              {stats.receiptCount} foto terkompresi (otomatis terhapus saat transaksi dihapus)
+            </Text>
+          </View>
+          <AppIcon name="chevron_right" size={18} color={colors.textMuted} />
+        </Pressable>
+
+        {/* Offline Privacy Guarantee Card */}
+        <View style={styles.offlineBanner}>
+          <View style={styles.offlineIcon}>
+            <AppIcon name="safe_shield" size={20} color={colors.textOnSolid} />
+          </View>
+          <View style={{ flex: 1, gap: 2 }}>
+            <Text style={styles.offlineTitle}>save2safe v1.0 • 100% Lokal / Offline</Text>
+            <Text style={styles.offlineSub}>
+              Seluruh data keuangan & foto struk tersimpan aman di memori HP tanpa server.
+            </Text>
+          </View>
+        </View>
+      </ScrollView>
+
+      {/* Payday Cycle Start Day (1..31) Selector Modal */}
+      <Modal
+        visible={cycleModalOpen}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setCycleModalOpen(false)}
+      >
+        <Pressable style={styles.modalBackdrop} onPress={() => setCycleModalOpen(false)}>
+          <Pressable style={styles.modalSheet} onPress={() => {}}>
+            <View style={styles.sheetHandle} />
+            <Text style={typography.title}>Tanggal Awal Siklus Bulanan</Text>
+            <Text style={typography.subtext}>
+              Sesuaikan dengan tanggal gajian (misal tgl 1, 25, atau 28). Semua laporan arus kas & budget akan mengikuti siklus ini.
+            </Text>
+
+            {/* Live Preview Pill */}
+            <View style={styles.previewBanner}>
+              <Text style={styles.previewLabel}>Pratinjau Siklus Berjalan:</Text>
+              <Text style={styles.previewValue}>{previewRange.label}</Text>
+            </View>
+
+            {/* 1..31 Grid */}
+            <View style={styles.dayGrid}>
+              {DAYS_1_TO_31.map((day) => {
+                const active = draftDay === day;
+                return (
+                  <Pressable
+                    key={day}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Tanggal ${day}`}
+                    onPress={() => setDraftDay(day)}
+                    style={[styles.dayCell, active && styles.dayCellActive]}
+                  >
+                    <Text style={[styles.dayText, active && styles.dayTextActive]}>
+                      {day}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+
+            <View style={styles.modalActions}>
+              <SolidButton
+                title="Batal"
+                variant="secondary"
+                onPress={() => setCycleModalOpen(false)}
+                style={{ flex: 1 }}
+              />
+              <SolidButton
+                title={`Simpan (Tgl ${draftDay})`}
+                variant="primary"
+                onPress={handleSaveCycleDay}
+                style={{ flex: 1.4 }}
+              />
+            </View>
+          </Pressable>
+        </Pressable>
+      </Modal>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  safeArea: {
+    flex: 1,
+    backgroundColor: colors.warmAlabaster,
+  },
+  scrollContent: {
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.sm,
+    paddingBottom: spacing.xxxl,
+    gap: spacing.md + 2,
+  },
+  backupHero: {
+    backgroundColor: colors.indigoAccent,
+    borderRadius: radius.xxl,
+    borderCurve: 'continuous',
+    padding: spacing.xl,
+    gap: spacing.lg,
+    boxShadow: shadows.raised,
+  },
+  backupTop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+  },
+  backupTitle: {
+    fontSize: 16,
+    fontWeight: '800',
+    color: colors.textOnSolid,
+  },
+  backupSub: {
+    fontSize: 12,
+    fontWeight: '500',
+    color: colors.textOnSolidMuted,
+  },
+  backupActions: {
+    flexDirection: 'row',
+    gap: spacing.sm + 2,
+  },
+  backupBtnWhite: {
+    flex: 1,
+    backgroundColor: colors.surfaceWhite,
+    borderRadius: radius.full,
+    paddingVertical: spacing.md - 1,
+    alignItems: 'center',
+  },
+  backupBtnWhiteText: {
+    fontSize: 13,
+    fontWeight: '800',
+    color: colors.charcoalPrimary,
+  },
+  backupBtnGlass: {
+    flex: 1,
+    backgroundColor: colors.glassWhite,
+    borderRadius: radius.full,
+    paddingVertical: spacing.md - 1,
+    alignItems: 'center',
+  },
+  backupBtnGlassText: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: colors.textOnSolid,
+  },
+  settingRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    backgroundColor: colors.surfaceWhite,
+    borderRadius: radius.xl,
+    borderCurve: 'continuous',
+    padding: spacing.lg - 2,
+    boxShadow: shadows.card,
+  },
+  settingCenter: {
+    flex: 1,
+    gap: 2,
+  },
+  settingRight: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 2,
+  },
+  cycleTag: {
+    fontSize: 13,
+    fontWeight: '800',
+    color: colors.indigoAccent,
+  },
+  offlineBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    backgroundColor: colors.charcoalPrimary,
+    borderRadius: radius.xl,
+    borderCurve: 'continuous',
+    padding: spacing.lg,
+    marginTop: spacing.xs,
+  },
+  offlineIcon: {
+    width: 38,
+    height: 38,
+    borderRadius: radius.md,
+    backgroundColor: colors.glassWhite,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  offlineTitle: {
+    fontSize: 13,
+    fontWeight: '800',
+    color: colors.textOnSolid,
+  },
+  offlineSub: {
+    fontSize: 11,
+    fontWeight: '500',
+    color: colors.textOnSolidMuted,
+    lineHeight: 16,
+  },
+  modalBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(17, 19, 21, 0.45)',
+    justifyContent: 'flex-end',
+  },
+  modalSheet: {
+    backgroundColor: colors.warmAlabaster,
+    borderTopLeftRadius: radius.xxl,
+    borderTopRightRadius: radius.xxl,
+    padding: spacing.xl,
+    gap: spacing.md,
+  },
+  sheetHandle: {
+    width: 40,
+    height: 4,
+    borderRadius: radius.full,
+    backgroundColor: colors.divider,
+    alignSelf: 'center',
+  },
+  previewBanner: {
+    backgroundColor: colors.charcoalPrimary,
+    borderRadius: radius.lg,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.md,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.sm,
+  },
+  previewLabel: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: colors.textOnSolidMuted,
+  },
+  previewValue: {
+    fontSize: 13,
+    fontWeight: '800',
+    color: colors.textOnSolid,
+  },
+  dayGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.xs + 2,
+  },
+  dayCell: {
+    width: '12.6%',
+    aspectRatio: 1,
+    borderRadius: radius.md,
+    backgroundColor: colors.surfaceWhite,
+    alignItems: 'center',
+    justifyContent: 'center',
+    boxShadow: shadows.card,
+  },
+  dayCellActive: {
+    backgroundColor: colors.indigoAccent,
+  },
+  dayText: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: colors.textPrimary,
+    fontVariant: ['tabular-nums'],
+  },
+  dayTextActive: {
+    color: colors.textOnSolid,
+    fontWeight: '800',
+  },
+  modalActions: {
+    flexDirection: 'row',
+    gap: spacing.sm,
+    marginTop: spacing.xs,
+  },
+});

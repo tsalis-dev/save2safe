@@ -27,7 +27,6 @@ import {
 import { colors, DOCK_CLEARANCE, radius, shadows, spacing, typography } from '@/theme';
 import { formatRupiah } from '@/utils/currency';
 import { getCycleRange } from '@/utils/cycle-date';
-import { formatMonthYearShortId } from '@/utils/date-format';
 
 interface QuickActionItem {
   label: string;
@@ -44,10 +43,9 @@ export function HomeScreen() {
   const [cycleExpense, setCycleExpense] = useState(0);
   const [wallets, setWallets] = useState<WalletWithSummary[]>([]);
   const [recentTxs, setRecentTxs] = useState<TransactionListItem[]>([]);
+  const [cycleLabel, setCycleLabel] = useState(() => getCycleRange(new Date(), 1).label);
   const [hideBalance, setHideBalance] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
-
-  const cycleLabel = formatMonthYearShortId(new Date());
 
   const loadData = useCallback(async () => {
     const [startDayStr, hideStr] = await Promise.all([
@@ -58,6 +56,7 @@ export function HomeScreen() {
     setHideBalance(hideStr === '1');
     const startDay = Math.min(31, Math.max(1, Number(startDayStr) || 1));
     const range = getCycleRange(new Date(), startDay);
+    setCycleLabel(range.label);
 
     const [walletOverview, cashflow, latest] = await Promise.all([
       listWalletsWithSummary(db, range.start, range.end),
@@ -110,9 +109,9 @@ export function HomeScreen() {
       onPress: () => router.push('/categories'),
     },
     {
-      label: 'Dompet',
-      icon: 'wallet',
-      onPress: () => router.push('/wallet/form'),
+      label: 'Pengaturan',
+      icon: 'settings',
+      onPress: () => router.push('/settings'),
     },
   ];
 
@@ -141,8 +140,8 @@ export function HomeScreen() {
             </Pressable>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Kelola kategori"
-              onPress={() => router.push('/categories')}
+              accessibilityLabel="Pengaturan dan Backup"
+              onPress={() => router.push('/settings')}
               style={({ pressed }) => [styles.iconCircle, pressed && styles.pressed]}
             >
               <AppIcon name="settings" size={19} color={colors.charcoalPrimary} />

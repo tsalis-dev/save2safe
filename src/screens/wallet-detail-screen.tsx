@@ -17,6 +17,11 @@ import { AppIcon } from '@/components/app-icon';
 import { SafeVaultCard } from '@/components/safe-vault-card';
 import { TransactionRow } from '@/components/transaction-row';
 import { EmptyState, ScreenHeader, SolidButton, WhiteCard } from '@/components/ui-primitives';
+import { WalletTrendChart } from '@/components/wallet-trend-chart';
+import {
+  getWalletDailyExpenseTrend,
+  type WalletDailyExpenseTrend,
+} from '@/services/analytics-service';
 import { adjustWalletBalance } from '@/services/ledger-service';
 import {
   getAppSetting,
@@ -28,7 +33,7 @@ import {
 } from '@/services/wallet-category-service';
 import { colors, radius, shadows, spacing, typography } from '@/theme';
 import { formatRupiah, parseRupiahInput } from '@/utils/currency';
-import { getCycleRange } from '@/utils/cycle-date';
+import { getCycleRange, shiftCycleReference } from '@/utils/cycle-date';
 import { createId } from '@/utils/id';
 
 export function WalletDetailScreen() {
@@ -37,6 +42,9 @@ export function WalletDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
 
   const [wallet, setWallet] = useState<WalletWithSummary | null>(null);
+  const [trend, setTrend] = useState<WalletDailyExpenseTrend | null>(null);
+  const [cycleLabel, setCycleLabel] = useState('');
+  const [cycleOffset, setCycleOffset] = useState(0);
   const [transactions, setTransactions] = useState<TransactionListItem[]>([]);
   const [search, setSearch] = useState('');
   const [refreshing, setRefreshing] = useState(false);
@@ -51,19 +59,28 @@ export function WalletDetailScreen() {
     if (!id) return;
     const startDayStr = await getAppSetting(db, 'cycle_start_day');
     const startDay = Math.min(31, Math.max(1, Number(startDayStr) || 1));
-    const range = getCycleRange(new Date(), startDay);
+    const refDate =
+      cycleOffset === 0
+        ? new Date()
+        : shiftCycleReference(new Date(), startDay, cycleOffset);
+    const range = getCycleRange(refDate, startDay);
+    setCycleLabel(range.label);
 
-    const overview = await listWalletsWithSummary(db, range.start, range.end);
+    const [overview, dailyTrend, txs] = await Promise.all([
+      listWalletsWithSummary(db, range.start, range.end),
+      getWalletDailyExpenseTrend(db, id, range.start, range.end),
+      queryTransactions(db, {
+        walletId: id,
+        search,
+        limit: 100,
+      }),
+    ]);
+
     const found = overview.wallets.find((w) => w.id === id) ?? null;
     setWallet(found);
-
-    const txs = await queryTransactions(db, {
-      walletId: id,
-      search,
-      limit: 100,
-    });
+    setTrend(dailyTrend);
     setTransactions(txs);
-  }, [db, id, search]);
+  }, [db, id, search, cycleOffset]);
 
   useFocusEffect(
     useCallback(() => {
@@ -147,6 +164,20 @@ export function WalletDetailScreen() {
             badgeText={wallet.include_in_total === 1 ? 'Saldo Aktif' : 'Terpisah'}
             footerText={`Siklus ini: Masuk ${formatRupiah(wallet.cycleIncome, { compact: true })} • Keluar ${formatRupiah(wallet.cycleExpense, { compact: true })}`}
           />
+        ) : null}
+
+        {/* Daily Spending Trend Chart (Screen 03) */}
+        {wallet && trend ? (
+          <WhiteCard>
+            <WalletTrendChart
+              cycleLabel={cycleLabel}
+              accentColor={wallet.color}
+              trend={trend}
+              onPrevCycle={() => setCycleOffset((o) => o - 1)}
+              onNextCycle={() => setCycleOffset((o) => Math.min(0, o + 1))}
+              canGoNext={cycleOffset < 0}
+            />
+          </WhiteCard>
         ) : null}
 
         {/* Search bar inside wallet */}
